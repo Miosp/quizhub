@@ -1,7 +1,8 @@
-import { Stack, StackProps, Tags } from 'aws-cdk-lib';
+import { CfnOutput, Stack, StackProps, Tags } from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import { Construct } from 'constructs';
 import { ProjectConfig } from './config';
+import { NETWORK_OUTPUT } from './permanent-outputs';
 
 const VPC_CIDR = '10.0.0.0/16';
 const SUBNET_MASK = 24;
@@ -40,6 +41,14 @@ export class NetworkStack extends Stack {
         DynamoDb: { service: ec2.GatewayVpcEndpointAwsService.DYNAMODB },
       },
     });
+
+    new CfnOutput(this, NETWORK_OUTPUT.vpcId, { value: this.vpc.vpcId });
+    const subnetOutputs = (group: string, outputName: (index: number) => string) =>
+      this.vpc
+        .selectSubnets({ subnetGroupName: group })
+        .subnetIds.forEach((subnetId, index) => new CfnOutput(this, outputName(index), { value: subnetId }));
+    subnetOutputs(SUBNET_GROUP.public, NETWORK_OUTPUT.publicSubnetId);
+    subnetOutputs(SUBNET_GROUP.private, NETWORK_OUTPUT.privateSubnetId);
   }
 
   /** The base implementation looks the zones up in AWS during synthesis. */

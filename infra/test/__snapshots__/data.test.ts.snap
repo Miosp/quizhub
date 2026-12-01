@@ -3,6 +3,35 @@
 exports[`template snapshot 1`] = `
 {
   "Outputs": {
+    "AuroraEndpoint": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Aurora2CBAB212",
+          "Endpoint.Address",
+        ],
+      },
+    },
+    "AuroraMasterSecretArn": {
+      "Value": {
+        "Ref": "AuroraMasterSecret66504F3D",
+      },
+    },
+    "AuroraResourceId": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Aurora2CBAB212",
+          "DBClusterResourceId",
+        ],
+      },
+    },
+    "AuroraSecurityGroupId": {
+      "Value": {
+        "Fn::GetAtt": [
+          "AuroraSecurityGroup75F699F6",
+          "GroupId",
+        ],
+      },
+    },
     "MediaBucketName": {
       "Value": {
         "Ref": "MediaA721A567",
@@ -70,6 +99,7 @@ exports[`template snapshot 1`] = `
       "Properties": {
         "BackupRetentionPeriod": 7,
         "CopyTagsToSnapshot": true,
+        "DBClusterIdentifier": "quizhub",
         "DBClusterParameterGroupName": "default.aurora-postgresql18",
         "DBSubnetGroupName": {
           "Ref": "AuroraSubnetGroup",
@@ -347,6 +377,22 @@ exports[`template snapshot 1`] = `
             },
           ],
         },
+        "CorsConfiguration": {
+          "CorsRules": [
+            {
+              "AllowedHeaders": [
+                "content-type",
+              ],
+              "AllowedMethods": [
+                "PUT",
+              ],
+              "AllowedOrigins": [
+                "https://play.quizhub.ludwina.top",
+              ],
+              "MaxAge": 3000,
+            },
+          ],
+        },
         "LifecycleConfiguration": {
           "Rules": [
             {
@@ -424,11 +470,72 @@ exports[`template snapshot 1`] = `
                 },
               ],
             },
+            {
+              "Action": "s3:GetObject",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": "arn:aws:cloudfront::066690795187:distribution/*",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudfront.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "MediaA721A567",
+                        "Arn",
+                      ],
+                    },
+                    "/public/*",
+                  ],
+                ],
+              },
+            },
           ],
           "Version": "2012-10-17",
         },
       },
       "Type": "AWS::S3::BucketPolicy",
+    },
+    "SessionsTable7C302024": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "pk",
+            "AttributeType": "S",
+          },
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+        "DeletionProtectionEnabled": true,
+        "KeySchema": [
+          {
+            "AttributeName": "pk",
+            "KeyType": "HASH",
+          },
+        ],
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": false,
+        },
+        "TableName": "sessions",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+        "TimeToLiveSpecification": {
+          "AttributeName": "ttl",
+          "Enabled": true,
+        },
+      },
+      "Type": "AWS::DynamoDB::Table",
+      "UpdateReplacePolicy": "Retain",
     },
   },
   "Rules": {

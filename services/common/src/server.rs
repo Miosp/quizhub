@@ -62,13 +62,24 @@ pub async fn serve(router: Router, identity: &TaskIdentity) -> anyhow::Result<()
 }
 
 async fn shutdown(draining: Arc<AtomicBool>) {
+    if stop_signal().await == Stop::Terminate {
+        draining.store(true, Ordering::Relaxed);
+        tracing::info!("draining");
+        tokio::time::sleep(DRAIN_TIME).await;
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stop {
+    Terminate,
+    Interrupt,
+}
+
+/// Waits for SIGTERM or Ctrl-C. May be used by several tasks at once.
+pub async fn stop_signal() -> Stop {
     let mut terminate = signal(SignalKind::terminate()).expect("SIGTERM handler can be installed");
     tokio::select! {
-        _ = terminate.recv() => {
-            draining.store(true, Ordering::Relaxed);
-            tracing::info!("draining");
-            tokio::time::sleep(DRAIN_TIME).await;
-        }
-        _ = tokio::signal::ctrl_c() => {}
+        _ = terminate.recv() => Stop::Terminate,
+        _ = tokio::signal::ctrl_c() => Stop::Interrupt,
     }
 }

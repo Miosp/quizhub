@@ -3,6 +3,36 @@
 exports[`template snapshot 1`] = `
 {
   "Outputs": {
+    "PrivateSubnet1Id": {
+      "Value": {
+        "Ref": "VpcprivateSubnet1SubnetCEAD3716",
+      },
+    },
+    "PrivateSubnet2Id": {
+      "Value": {
+        "Ref": "VpcprivateSubnet2Subnet2DE7549C",
+      },
+    },
+    "PrivateSubnet3Id": {
+      "Value": {
+        "Ref": "VpcprivateSubnet3SubnetA5AC68D9",
+      },
+    },
+    "PublicSubnet1Id": {
+      "Value": {
+        "Ref": "VpcpublicSubnet1Subnet2BB74ED7",
+      },
+    },
+    "PublicSubnet2Id": {
+      "Value": {
+        "Ref": "VpcpublicSubnet2SubnetE34B022A",
+      },
+    },
+    "PublicSubnet3Id": {
+      "Value": {
+        "Ref": "VpcpublicSubnet3SubnetDFEF064A",
+      },
+    },
     "PublishOutputRefVpc8378EB385002A76F": {
       "Value": {
         "Ref": "Vpc8378EB38",
@@ -21,6 +51,11 @@ exports[`template snapshot 1`] = `
     "PublishOutputRefVpcdataSubnet3SubnetAFCE48BB2871B48C": {
       "Value": {
         "Ref": "VpcdataSubnet3SubnetAFCE48BB",
+      },
+    },
+    "VpcId": {
+      "Value": {
+        "Ref": "Vpc8378EB38",
       },
     },
   },

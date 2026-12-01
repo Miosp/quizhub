@@ -8,16 +8,22 @@
     "build": "tsc --noEmit",
     "test": "jest",
     "synth": "cdk synth --quiet",
+    "integ": "integ-runner --directory test/integ --app \"npx ts-node --prefer-ts-exts {filePath}\" --parallel-regions eu-central-1 --force --update-on-failed",
     "cdk": "cdk"
   },
   "devDependencies": {
+    "@aws-cdk/integ-runner": "^2.208.0",
+    "@aws-cdk/integ-tests-alpha": "^2.274.0-alpha.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
+    "asl-validator": "^4.0.0",
     "aws-cdk": "~2.1146.1",
     "jest": "^30.0.0",
+    "jsonata": "^2.3.0",
     "ts-jest": "^29.4.0",
     "ts-node": "^10.9.2",
-    "typescript": "~5.9.0"
+    "typescript": "~5.9.0",
+    "yaml": "^2.9.1"
   },
   "dependencies": {
     "aws-cdk-lib": "~2.274.0",

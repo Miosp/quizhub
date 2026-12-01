@@ -1,12 +1,14 @@
 import { Duration, RemovalPolicy, Stack, StackProps, Tags } from 'aws-cdk-lib';
 import * as backup from 'aws-cdk-lib/aws-backup';
 import * as events from 'aws-cdk-lib/aws-events';
+import * as targets from 'aws-cdk-lib/aws-events-targets';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as rds from 'aws-cdk-lib/aws-rds';
 import { Construct } from 'constructs';
 import { AURORA_POINT_IN_TIME_RETENTION_DAYS, BACKUP_CONTINUOUS_TAG, BACKUP_DAILY_TAG } from './backup-settings';
+import { BACKUP_VAULT_NAME, TABLE } from './data-names';
+import { RustFunction } from './rust-function';
 
-const VAULT_NAME = 'quizhub';
 const DAILY_RETENTION = Duration.days(35);
 const CONTINUOUS_RETENTION = Duration.days(AURORA_POINT_IN_TIME_RETENTION_DAYS);
 const LOCK_MIN_RETENTION = Duration.days(7);
@@ -15,10 +17,13 @@ const RESTORE_TEST_PLAN_NAME = 'quizhub_monthly';
 /** First day of each month, after that day's backup window. */
 const RESTORE_TEST_SCHEDULE = 'cron(0 14 1 * ? *)';
 const RESTORE_TEST_WINDOW_DAYS = 7;
+const RESTORED_TABLE_PREFIX = 'awsbackup-restore-test-';
 
 export interface DataProtectionStackProps extends StackProps {
   /** Where restore tests place the temporary Aurora cluster. */
   readonly auroraSubnetGroup: rds.ISubnetGroup;
+  /** Adds the function that validates restored tables. */
+  readonly restoreValidator?: { readonly artifactsDir: string };
 }
 
 /** Permanent: backup vault, backup plans, restore tests. */
@@ -29,7 +34,7 @@ export class DataProtectionStack extends Stack {
 
     // No `changeableFor`: it would switch the lock to compliance mode, which cannot be undone.
     const vault = new backup.BackupVault(this, 'Vault', {
-      backupVaultName: VAULT_NAME,
+      backupVaultName: BACKUP_VAULT_NAME,
       lockConfiguration: { minRetention: LOCK_MIN_RETENTION },
       removalPolicy: RemovalPolicy.RETAIN,
     });
@@ -70,7 +75,44 @@ export class DataProtectionStack extends Stack {
       selection.addResourceDependency(restoreTest);
     };
     restoreSelection('DynamoDB');
+    if (props.restoreValidator) this.restoreValidator(props.restoreValidator.artifactsDir, restoreTest);
     restoreSelection('Aurora', { dbSubnetGroupName: props.auroraSubnetGroup.subnetGroupName });
+  }
+
+  /** Reports whether the data of a restored test table is usable. */
+  private restoreValidator(artifactsDir: string, plan: backup.CfnRestoreTestingPlan) {
+    const validator = new RustFunction(this, 'RestoreValidator', {
+      name: 'restore-validator',
+      artifactsDir,
+    });
+    validator.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['dynamodb:Scan'],
+        resources: [
+          `arn:aws:dynamodb:${this.region}:${this.account}:table/${RESTORED_TABLE_PREFIX}*`,
+          `arn:aws:dynamodb:${this.region}:${this.account}:table/${TABLE.game}`,
+        ],
+      }),
+    );
+    validator.addToRolePolicy(
+      new iam.PolicyStatement({
+        // Restore jobs have no ARN that policies could refer to.
+        actions: ['backup:PutRestoreValidationResult'],
+        resources: ['*'],
+      }),
+    );
+    new events.Rule(this, 'RestoreTestCompleted', {
+      eventPattern: {
+        source: ['aws.backup'],
+        detailType: ['Restore Job State Change'],
+        detail: {
+          status: ['COMPLETED'],
+          resourceType: ['DynamoDB'],
+          restoreTestingPlanArn: [plan.attrRestoreTestingPlanArn],
+        },
+      },
+      targets: [new targets.LambdaFunction(validator)],
+    });
   }
 
   private backupServiceRole(id: string, managedPolicy: string) {

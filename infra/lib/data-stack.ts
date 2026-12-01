@@ -1,12 +1,15 @@
 import { CfnOutput, Duration, RemovalPolicy, Stack, StackProps, Tags } from 'aws-cdk-lib';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import * as rds from 'aws-cdk-lib/aws-rds';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
 import { AURORA_POINT_IN_TIME_RETENTION_DAYS, BACKUP_CONTINUOUS_TAG, BACKUP_DAILY_TAG } from './backup-settings';
 import { ProjectConfig } from './config';
+import { AURORA_CLUSTER_ID, MEDIA_PREFIX, TABLE } from './data-names';
 import { SUBNET_GROUP } from './network-stack';
+import { DATA_OUTPUT } from './permanent-outputs';
 
 const AURORA_VERSION = rds.AuroraPostgresEngineVersion.VER_18_4;
 const AURORA_MIN_ACU = 0;
@@ -14,8 +17,8 @@ const AURORA_MAX_ACU = 4;
 const AURORA_DEFAULT_DATABASE = 'library';
 const AURORA_MASTER_USERNAME = 'postgres';
 const READER_FAILOVER_TIER = 0;
-const UPLOADS_PREFIX = 'uploads/';
 const UPLOADS_EXPIRY_DAYS = 1;
+const UPLOAD_CORS_MAX_AGE_SECONDS = 3000;
 const AURORA_CLUSTER_TYPE = 'AWS::RDS::DBCluster';
 
 export interface DataStackProps extends StackProps {
@@ -29,6 +32,7 @@ export class DataStack extends Stack {
   readonly auroraSubnetGroup: rds.SubnetGroup;
   readonly gameTable: dynamodb.Table;
   readonly activityTable: dynamodb.Table;
+  readonly sessionsTable: dynamodb.Table;
   readonly mediaBucket: s3.Bucket;
 
   constructor(scope: Construct, id: string, props: DataStackProps) {
@@ -59,6 +63,7 @@ export class DataStack extends Stack {
       availabilityZone: readerZone,
     });
     this.cluster = new rds.DatabaseCluster(this, 'Aurora', {
+      clusterIdentifier: AURORA_CLUSTER_ID,
       engine: rds.DatabaseClusterEngine.auroraPostgres({ version: AURORA_VERSION }),
       credentials: rds.Credentials.fromSecret(masterSecret),
       defaultDatabaseName: AURORA_DEFAULT_DATABASE,
@@ -84,18 +89,27 @@ export class DataStack extends Stack {
       Tags.of(this.cluster).add(tag.key, tag.value, { includeResourceTypes: [AURORA_CLUSTER_TYPE] });
     }
 
-    this.gameTable = this.table('GameTable', 'game', true);
+    this.gameTable = this.table('GameTable', TABLE.game, { pointInTimeRecovery: true });
     Tags.of(this.gameTable).add(BACKUP_DAILY_TAG.key, BACKUP_DAILY_TAG.value);
-    this.activityTable = this.table('ActivityTable', 'activity', false);
+    this.activityTable = this.table('ActivityTable', TABLE.activity);
+    this.sessionsTable = this.table('SessionsTable', TABLE.sessions, { sortKey: false });
 
     this.mediaBucket = new s3.Bucket(this, 'Media', {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
       versioned: true,
+      cors: [
+        {
+          allowedOrigins: [`https://play.${props.config.zoneName}`],
+          allowedMethods: [s3.HttpMethods.PUT],
+          allowedHeaders: ['content-type'],
+          maxAge: UPLOAD_CORS_MAX_AGE_SECONDS,
+        },
+      ],
       lifecycleRules: [
         {
-          prefix: UPLOADS_PREFIX,
+          prefix: MEDIA_PREFIX.uploads,
           expiration: Duration.days(UPLOADS_EXPIRY_DAYS),
           noncurrentVersionExpiration: Duration.days(UPLOADS_EXPIRY_DAYS),
         },
@@ -106,17 +120,31 @@ export class DataStack extends Stack {
     const cfnMediaBucket = this.mediaBucket.node.defaultChild as s3.CfnBucket;
     cfnMediaBucket.notificationConfiguration = { eventBridgeConfiguration: { eventBridgeEnabled: true } };
 
-    new CfnOutput(this, 'MediaBucketName', { value: this.mediaBucket.bucketName });
+    // Any distribution of this account, because distributions are recreated with every session.
+    this.mediaBucket.addToResourcePolicy(
+      new iam.PolicyStatement({
+        principals: [new iam.ServicePrincipal('cloudfront.amazonaws.com')],
+        actions: ['s3:GetObject'],
+        resources: [this.mediaBucket.arnForObjects(`${MEDIA_PREFIX.public}*`)],
+        conditions: { ArnLike: { 'aws:SourceArn': `arn:aws:cloudfront::${this.account}:distribution/*` } },
+      }),
+    );
+
+    new CfnOutput(this, DATA_OUTPUT.mediaBucketName, { value: this.mediaBucket.bucketName });
+    new CfnOutput(this, DATA_OUTPUT.auroraSecurityGroupId, { value: securityGroup.securityGroupId });
+    new CfnOutput(this, DATA_OUTPUT.auroraEndpoint, { value: this.cluster.clusterEndpoint.hostname });
+    new CfnOutput(this, DATA_OUTPUT.auroraResourceId, { value: this.cluster.clusterResourceIdentifier });
+    new CfnOutput(this, DATA_OUTPUT.auroraMasterSecretArn, { value: masterSecret.secretArn });
   }
 
-  private table(id: string, tableName: string, pointInTimeRecoveryEnabled: boolean) {
+  private table(id: string, tableName: string, { sortKey = true, pointInTimeRecovery = false } = {}) {
     return new dynamodb.Table(this, id, {
       tableName,
       partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
-      sortKey: { name: 'sk', type: dynamodb.AttributeType.STRING },
+      sortKey: sortKey ? { name: 'sk', type: dynamodb.AttributeType.STRING } : undefined,
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       timeToLiveAttribute: 'ttl',
-      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled },
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: pointInTimeRecovery },
       deletionProtection: true,
       removalPolicy: RemovalPolicy.RETAIN,
     });

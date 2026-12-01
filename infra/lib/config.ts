@@ -14,20 +14,36 @@ export interface GithubConfig {
 export interface DeployedIdentifiers {
   /** `HostedZoneId` output of `Foundation`. */
   readonly hostedZoneId?: string;
+  /** `OriginCertificateArn` output of `Certs`. */
+  readonly originCertificateArn?: string;
   /** `AuthCertificateArn` output of `CertsEdge`. */
   readonly authCertificateArn?: string;
+  /** `PlayCertificateArn` output of `CertsEdge`. */
+  readonly playCertificateArn?: string;
 }
 
 export interface ProjectConfig {
   readonly account: string;
   readonly region: string;
   readonly availabilityZones: readonly string[];
+  /** AWS-managed list `com.amazonaws.global.cloudfront.origin-facing` of `region`. */
+  readonly cloudfrontPrefixListId: string;
   /** Only for CloudFront and Cognito certificates, which AWS requires in us-east-1. */
   readonly edgeRegion: string;
   readonly zoneName: string;
   readonly github: GithubConfig;
   readonly imageRepositories: readonly string[];
   readonly deployed: DeployedIdentifiers;
+  /**
+   * Whether hosts can sign in with passkeys. They are bound to the custom domain; if Cognito does not
+   * accept that before the domain exists, deploy once without them.
+   */
+  readonly passkeys: boolean;
+  /**
+   * Whether `DataProtection` contains the restore validator. A deployment then needs its binary,
+   * so it stays off until the binary exists.
+   */
+  readonly restoreValidator: boolean;
 }
 
 export const PROJECT_TAG = 'quizhub';
@@ -36,6 +52,7 @@ export const CONFIG: ProjectConfig = {
   account: '066690795187',
   region: 'eu-central-1',
   availabilityZones: ['eu-central-1a', 'eu-central-1b', 'eu-central-1c'],
+  cloudfrontPrefixListId: 'pl-a3a144ca',
   edgeRegion: 'us-east-1',
   zoneName: 'quizhub.ludwina.top',
   github: {
@@ -44,5 +61,10 @@ export const CONFIG: ProjectConfig = {
   imageRepositories: ['game', 'library', 'hosts', 'web', 'migrate', 'loadgen'],
   deployed: {
     hostedZoneId: 'Z07374902HGSPIBQOEWSD',
+    originCertificateArn: 'arn:aws:acm:eu-central-1:066690795187:certificate/515a7882-dabf-4723-bb85-b8534458816a',
+    authCertificateArn: 'arn:aws:acm:us-east-1:066690795187:certificate/74bdf7a3-86e0-4cf9-bac5-f2be5247a0c6',
+    playCertificateArn: 'arn:aws:acm:us-east-1:066690795187:certificate/0f0ac2ba-db82-4759-8bb9-1cd7b6c9ca69',
   },
+  passkeys: true,
+  restoreValidator: false,
 };

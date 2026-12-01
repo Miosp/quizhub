@@ -1,6 +1,6 @@
 import { Stack } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
-import { ALL_DEPLOYED, HOSTED_ZONE_ID, synthStacks } from './fixtures';
+import { ALL_DEPLOYED, HOSTED_ZONE_ID, actionsOf, identityStatements, synthStacks } from './fixtures';
 
 const WITHOUT_INPUTS = ['Foundation', 'Network', 'Data', 'DataProtection'];
 const WITH_ZONE = [...WITHOUT_INPUTS, 'Certs', 'CertsEdge'];
@@ -49,14 +49,20 @@ test.each(ALL)('%s imports only from allowed permanent stacks', (name) => {
 });
 
 test.each(ALL.filter((name) => name !== 'Foundation'))('%s grants no wildcard actions', (name) => {
-  const template = Template.fromStack(stackNamed(name));
-  const statements = [
-    ...Object.values(template.findResources('AWS::IAM::Policy')),
-    ...Object.values(template.findResources('AWS::IAM::Role')).flatMap((role) =>
-      (role.Properties.Policies ?? []).map((policy: object) => ({ Properties: policy })),
-    ),
-  ].flatMap((policy) => policy.Properties.PolicyDocument.Statement);
-  for (const action of statements.flatMap((statement) => statement.Action)) {
+  for (const action of identityStatements(Template.fromStack(stackNamed(name))).flatMap(actionsOf)) {
     expect(action).not.toContain('*');
+  }
+});
+
+test.each(ALL)('%s can be deployed', (name) => {
+  expect(Template.fromStack(stackNamed(name)).findParameters('*')).not.toHaveProperty(
+    'DeployBlockedMissingLambdaBinaries',
+  );
+});
+
+test('permanent stacks never refer to per-session stacks', () => {
+  for (const name of ALL) {
+    const template = Template.fromStack(stackNamed(name)).toJSON();
+    expect(JSON.stringify(template)).not.toMatch(/"StackName":"Services/);
   }
 });

@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use anyhow::anyhow;
 use common::error::ApiError;
+use common::results::NewResult;
 use common::settings::PlanLimits;
 use reqwest::StatusCode;
 use serde::de::DeserializeOwned;
@@ -44,6 +45,12 @@ impl Upstream {
 
     pub async fn plan(&self, token: &str) -> Result<HostPlan, ApiError> {
         self.get(&format!("{}/me/plan", self.hosts_url), token, "host").await
+    }
+
+    pub async fn record_result(&self, result: &NewResult, token: &str) -> anyhow::Result<()> {
+        let request = self.http.post(format!("{}/results", self.library_url)).json(result).bearer_auth(token);
+        request.timeout(REQUEST_TIMEOUT).send().await?.error_for_status()?;
+        Ok(())
     }
 
     async fn get<T: DeserializeOwned>(&self, url: &str, token: &str, what: &'static str) -> Result<T, ApiError> {

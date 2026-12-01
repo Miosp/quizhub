@@ -7,6 +7,7 @@ import { DataStack } from './data-stack';
 import { FoundationStack } from './foundation-stack';
 import { IdentityStack } from './identity-stack';
 import { NetworkStack } from './network-stack';
+import { DEFAULT_LAMBDA_ARTIFACTS } from './rust-function';
 
 export function addPermanentStacks(app: App, config: ProjectConfig) {
   const env = { account: config.account, region: config.region };
@@ -17,7 +18,11 @@ export function addPermanentStacks(app: App, config: ProjectConfig) {
 
   const network = new NetworkStack(app, 'Network', { env, config });
   const data = new DataStack(app, 'Data', { env, config, vpc: network.vpc });
-  new DataProtectionStack(app, 'DataProtection', { env, auroraSubnetGroup: data.auroraSubnetGroup });
+  new DataProtectionStack(app, 'DataProtection', {
+    env,
+    auroraSubnetGroup: data.auroraSubnetGroup,
+    restoreValidator: config.restoreValidator ? { artifactsDir: DEFAULT_LAMBDA_ARTIFACTS } : undefined,
+  });
 
   if (!hostedZoneId) return;
   new CertsStack(app, 'Certs', { env, config, hostedZoneId });

@@ -38,16 +38,18 @@ impl App {
             results: Results::new(pool),
             hosts: library::upstream::Hosts::new(http.clone(), hosts.clone()),
             verifier: verifier.clone(),
+            workflow: library::workflow::Workflow::Local,
         }))
         .await;
 
+        let upstream = game::upstream::Upstream::new(http.clone(), library.clone(), hosts.clone());
         let (client, table) = testkit::game_table().await;
         let game = spawn(game::api::router(game::api::AppState {
             store: game::store::Store::new(client, table),
             verifier,
             settings: Settings::defaults(),
-            upstream: game::upstream::Upstream::new(http.clone(), library.clone(), hosts.clone()),
-            workflow: game::workflow::Workflow::Local,
+            upstream: upstream.clone(),
+            workflow: game::workflow::Workflow::Local { upstream },
         }))
         .await;
         Self { http, issuer, game, library, hosts }
@@ -136,6 +138,20 @@ async fn a_game_is_played_from_quiz_to_leaderboard() {
     let (_, view) = app.call(Method::GET, url, host, Value::Null).await;
     assert_eq!(view["leaderboard"][0]["nickname"], "Ala");
     assert!(view["leaderboard"][0]["score"].as_u64().unwrap() > 500);
+
+    let results = format!("{}/results", app.library);
+    let history = loop {
+        let (_, history) = app.call(Method::GET, results.clone(), host, Value::Null).await;
+        if history != json!([]) {
+            break history;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    };
+    assert_eq!(history[0]["gameId"], game["id"]);
+    assert_eq!(history[0]["questions"], json!([{ "text": "?", "answers": 1, "correct": 1 }]));
+    let forged =
+        json!({ "gameId": Uuid::new_v4(), "hostId": "other", "title": "t", "playerCount": 0, "questions": [] });
+    assert_eq!(app.call(Method::POST, results, host, forged).await.0, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]

@@ -49,6 +49,13 @@ test.each(['AWS::EC2::VPC', 'AWS::EC2::Subnet'])('every %s is tagged lifetime=pe
   expectTagged(template, type, { lifetime: 'permanent' });
 });
 
+test('subnet IDs are available to the per-session stacks', () => {
+  const outputs = Object.keys(template.findOutputs('*'));
+  expect(outputs).toEqual(
+    expect.arrayContaining(['VpcId', ...[1, 2, 3].flatMap((n) => [`PublicSubnet${n}Id`, `PrivateSubnet${n}Id`])]),
+  );
+});
+
 test('template snapshot', () => {
   expect(template.toJSON()).toMatchSnapshot();
 });

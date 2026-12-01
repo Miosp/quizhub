@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "placeholder: the function was deployed without its binary" >&2
+exit 1

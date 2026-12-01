@@ -62,9 +62,13 @@ describe('Aurora', () => {
   });
 });
 
+test('the cluster identifier is fixed, because CI roles refer to it', () => {
+  template.hasResourceProperties('AWS::RDS::DBCluster', { DBClusterIdentifier: 'quizhub' });
+});
+
 describe('DynamoDB', () => {
-  test('there are exactly two tables', () => {
-    template.resourceCountIs('AWS::DynamoDB::Table', 2);
+  test('there are exactly three tables', () => {
+    template.resourceCountIs('AWS::DynamoDB::Table', 3);
   });
 
   test.each(['game', 'activity'])('%s is protected, on-demand and expires items', (tableName) => {
@@ -96,9 +100,22 @@ describe('DynamoDB', () => {
     });
   });
 
-  test('activity has no backups', () => {
+  test('sessions has only a partition key', () => {
+    template.hasResource('AWS::DynamoDB::Table', {
+      DeletionPolicy: 'Retain',
+      Properties: {
+        TableName: 'sessions',
+        KeySchema: [{ AttributeName: 'pk', KeyType: 'HASH' }],
+        AttributeDefinitions: [{ AttributeName: 'pk', AttributeType: 'S' }],
+        PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false },
+        TimeToLiveSpecification: { AttributeName: 'ttl', Enabled: true },
+      },
+    });
+  });
+
+  test.each(['activity', 'sessions'])('%s has no backups', (tableName) => {
     template.hasResourceProperties('AWS::DynamoDB::Table', {
-      TableName: 'activity',
+      TableName: tableName,
       Tags: Match.not(Match.arrayWith([Match.objectLike({ Key: 'backup' })])),
     });
   });
@@ -146,6 +163,37 @@ describe('media bucket', () => {
         ],
       },
     });
+  });
+
+  test('accepts presigned uploads only from the web app', () => {
+    template.hasResourceProperties('AWS::S3::Bucket', {
+      CorsConfiguration: {
+        CorsRules: [
+          {
+            AllowedOrigins: ['https://play.quizhub.ludwina.top'],
+            AllowedMethods: ['PUT'],
+            AllowedHeaders: ['content-type'],
+            MaxAge: 3000,
+          },
+        ],
+      },
+    });
+  });
+
+  test('lets only distributions of this account read, and only public media', () => {
+    const [policy] = Object.values(template.findResources('AWS::S3::BucketPolicy'));
+    const allowed = policy.Properties.PolicyDocument.Statement.filter(
+      ({ Effect }: { Effect: string }) => Effect === 'Allow',
+    );
+    expect(allowed).toEqual([
+      {
+        Effect: 'Allow',
+        Principal: { Service: 'cloudfront.amazonaws.com' },
+        Action: 's3:GetObject',
+        Resource: { 'Fn::Join': ['', [{ 'Fn::GetAtt': [expect.stringMatching(/^Media/), 'Arn'] }, '/public/*']] },
+        Condition: { ArnLike: { 'aws:SourceArn': 'arn:aws:cloudfront::066690795187:distribution/*' } },
+      },
+    ]);
   });
 
   test('sends object events to EventBridge', () => {

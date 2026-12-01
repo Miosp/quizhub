@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["common", "e2e", "game", "hosts", "library", "migrate", "testkit"]
+members = ["common", "e2e", "game", "hosts", "lambdas", "library", "migrate", "testkit"]
 
 [workspace.package]
 edition = "2024"

@@ -382,6 +382,56 @@ exports[`template snapshot 1`] = `
                 ],
               },
             },
+            {
+              "Action": "cloudformation:DescribeStacks",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:cloudformation:eu-central-1:066690795187:stack/Network/*",
+                "arn:aws:cloudformation:eu-central-1:066690795187:stack/Services-*/*",
+              ],
+            },
+            {
+              "Action": "states:ListExecutions",
+              "Effect": "Allow",
+              "Resource": "arn:aws:states:eu-central-1:066690795187:stateMachine:GameLoop-*",
+            },
+            {
+              "Action": "ecs:RunTask",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:ecs:eu-central-1:066690795187:task-definition/quizhub-*-loadgen:*",
+                "arn:aws:ecs:eu-central-1:066690795187:task-definition/quizhub-*-migrate:*",
+              ],
+            },
+            {
+              "Action": [
+                "ecs:DescribeTasks",
+                "ecs:StopTask",
+              ],
+              "Effect": "Allow",
+              "Resource": "arn:aws:ecs:eu-central-1:066690795187:task/Services-*/*",
+            },
+            {
+              "Action": "iam:PassRole",
+              "Condition": {
+                "StringEquals": {
+                  "iam:PassedToService": "ecs-tasks.amazonaws.com",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:iam::066690795187:role/Services-*-Loadgen*",
+                "arn:aws:iam::066690795187:role/Services-*-Migrate*",
+              ],
+            },
+            {
+              "Action": [
+                "rds:DescribeDBClusters",
+                "rds:ModifyDBCluster",
+              ],
+              "Effect": "Allow",
+              "Resource": "arn:aws:rds:eu-central-1:066690795187:cluster:quizhub",
+            },
           ],
           "Version": "2012-10-17",
         },
@@ -445,6 +495,39 @@ exports[`template snapshot 1`] = `
                 "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-eu-central-1",
                 "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-us-east-1",
               ],
+            },
+            {
+              "Action": [
+                "rds:DescribeDBClusters",
+                "rds:ModifyDBCluster",
+              ],
+              "Effect": "Allow",
+              "Resource": "arn:aws:rds:eu-central-1:066690795187:cluster:quizhub",
+            },
+            {
+              "Action": "states:ListExecutions",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:states:eu-central-1:066690795187:stateMachine:GameLoop-*",
+                "arn:aws:states:eu-central-1:066690795187:stateMachine:PublishTemplate-*",
+              ],
+            },
+            {
+              "Action": "states:StopExecution",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:states:eu-central-1:066690795187:execution:GameLoop-*:*",
+                "arn:aws:states:eu-central-1:066690795187:execution:PublishTemplate-*:*",
+              ],
+            },
+            {
+              "Action": [
+                "appconfig:DeleteHostedConfigurationVersion",
+                "appconfig:ListConfigurationProfiles",
+                "appconfig:ListHostedConfigurationVersions",
+              ],
+              "Effect": "Allow",
+              "Resource": "arn:aws:appconfig:eu-central-1:066690795187:application/*",
             },
             {
               "Action": [

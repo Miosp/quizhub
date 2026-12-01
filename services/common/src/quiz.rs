@@ -8,7 +8,7 @@ pub const MAX_QUESTIONS: usize = 50;
 const OPTION_COUNT: std::ops::RangeInclusive<usize> = 2..=4;
 const MAX_TEXT_LENGTH: usize = 300;
 const MAX_OPTION_LENGTH: usize = 120;
-const IMAGE_KEY_PREFIX: &str = "resized/";
+pub const IMAGE_KEY_PREFIX: &str = "resized/";
 const MAX_IMAGE_KEY_LENGTH: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -32,7 +32,7 @@ impl Question {
 }
 
 /// Questions may only show images that the resizing step has produced.
-fn is_image_key(key: &str) -> bool {
+pub fn is_image_key(key: &str) -> bool {
     let allowed = |byte: u8| byte.is_ascii_alphanumeric() || b"-_./".contains(&byte);
     key.starts_with(IMAGE_KEY_PREFIX)
         && key.len() <= MAX_IMAGE_KEY_LENGTH

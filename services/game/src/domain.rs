@@ -51,6 +51,9 @@ pub struct Game {
     pub phase_ends_at: u64,
     #[serde(default)]
     pub prepared: bool,
+    /// Never stored with the game, because its absence is what allows a start.
+    #[serde(default, skip_serializing)]
+    pub start_requested: bool,
 }
 
 impl Game {
@@ -130,6 +133,7 @@ mod tests {
             phase_started_at: OPENED,
             phase_ends_at: OPENED + WINDOW,
             prepared: true,
+            start_requested: false,
         }
     }
 

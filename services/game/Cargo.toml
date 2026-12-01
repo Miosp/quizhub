@@ -12,6 +12,7 @@ anyhow = "1.0.105"
 aws-config = { version = "1.13.4", features = ["behavior-version-latest"] }
 aws-sdk-dynamodb = "1.141.0"
 aws-sdk-eventbridge = "1.131.0"
+aws-sdk-sfn = "1.129.0"
 axum = { version = "0.8.9", features = ["macros"] }
 common = { version = "0.1.0", path = "../common" }
 futures = "0.3.34"
@@ -26,5 +27,9 @@ uuid = { version = "1.29.3", features = ["serde", "v4"] }
 
 [dev-dependencies]
 aws-sdk-dynamodb = { version = "1.141.0", features = ["test-util"] }
+aws-sdk-eventbridge = { version = "1.131.0", features = ["test-util"] }
+aws-sdk-sfn = { version = "1.129.0", features = ["test-util"] }
 aws-smithy-mocks = "0.3.0"
+aws-smithy-runtime-api = "1.22.1"
+aws-smithy-types = "1.9.5"
 testkit = { path = "../testkit" }

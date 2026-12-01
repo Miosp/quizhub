@@ -4,7 +4,7 @@ use common::quiz::Question;
 use futures::future::join_all;
 use library::quizzes::{AddOutcome, Quizzes};
 use library::results::{NewResult, QuestionResult, Results};
-use library::templates::{Submission, Templates};
+use library::templates::{Queued, ReviewTask, Submission, Templates};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -21,13 +21,13 @@ async fn submit(templates: &Templates, title: &str) -> Uuid {
     let questions = questions();
     let submission =
         Submission { id, host_id: "author", author_name: "Ala", title, description: "d", questions: &questions };
-    templates.submit(&submission).await.unwrap();
+    assert!(templates.submit(&submission).await.unwrap());
     id
 }
 
 async fn publish(templates: &Templates, title: &str) -> Uuid {
     let id = submit(templates, title).await;
-    assert!(templates.queue_for_review(id, None).await.unwrap());
+    assert_eq!(templates.queue_for_review(id, None).await.unwrap(), Queued::Waiting);
     assert!(templates.mark_published(id).await.unwrap());
     id
 }
@@ -86,14 +86,17 @@ async fn moderation_commands_can_be_repeated() {
     let id = submit(&templates, "Cloud").await;
     assert!(!templates.mark_published(id).await.unwrap(), "needs a review first");
     for token in ["one", "two"] {
-        assert!(templates.queue_for_review(id, Some(token)).await.unwrap());
+        assert_eq!(
+            templates.queue_for_review(id, Some(ReviewTask { attempt: 1, token })).await.unwrap(),
+            Queued::Waiting
+        );
         assert_eq!(templates.review_token(id).await.unwrap(), Some(Some(token.to_owned())));
     }
     for _ in 0..2 {
         assert!(templates.mark_published(id).await.unwrap());
     }
     assert!(!templates.reject(id, "late failure").await.unwrap(), "published stays published");
-    assert!(!templates.return_to_queue(id).await.unwrap());
+    assert!(!templates.return_to_queue(id, 1).await.unwrap());
     assert!(!templates.mark_started(id, 1).await.unwrap());
 }
 

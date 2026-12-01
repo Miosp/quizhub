@@ -18,6 +18,11 @@ exports[`template snapshot 1`] = `
         "Ref": "Hosts3EBB0FED",
       },
     },
+    "WebClientId": {
+      "Value": {
+        "Ref": "HostsWebClientB26D9186",
+      },
+    },
   },
   "Parameters": {
     "BootstrapVersion": {
@@ -51,6 +56,20 @@ exports[`template snapshot 1`] = `
         "Type": "A",
       },
       "Type": "AWS::Route53::RecordSet",
+    },
+    "Branding": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "ClientId": {
+          "Ref": "HostsWebClientB26D9186",
+        },
+        "UseCognitoProvidedValues": true,
+        "UserPoolId": {
+          "Ref": "Hosts3EBB0FED",
+        },
+      },
+      "Type": "AWS::Cognito::ManagedLoginBranding",
+      "UpdateReplacePolicy": "Retain",
     },
     "Hosts3EBB0FED": {
       "DeletionPolicy": "Retain",
@@ -133,6 +152,50 @@ exports[`template snapshot 1`] = `
         },
       },
       "Type": "AWS::Cognito::UserPoolDomain",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "HostsWebClientB26D9186": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "AccessTokenValidity": 60,
+        "AllowedOAuthFlows": [
+          "code",
+        ],
+        "AllowedOAuthFlowsUserPoolClient": true,
+        "AllowedOAuthScopes": [
+          "openid",
+          "email",
+        ],
+        "CallbackURLs": [
+          "https://play.quizhub.ludwina.top/auth/callback",
+          "http://localhost:5173/auth/callback",
+        ],
+        "EnableTokenRevocation": true,
+        "ExplicitAuthFlows": [
+          "ALLOW_USER_AUTH",
+          "ALLOW_REFRESH_TOKEN_AUTH",
+        ],
+        "GenerateSecret": false,
+        "IdTokenValidity": 60,
+        "LogoutURLs": [
+          "https://play.quizhub.ludwina.top/",
+          "http://localhost:5173/",
+        ],
+        "PreventUserExistenceErrors": "ENABLED",
+        "RefreshTokenValidity": 10080,
+        "SupportedIdentityProviders": [
+          "COGNITO",
+        ],
+        "TokenValidityUnits": {
+          "AccessToken": "minutes",
+          "IdToken": "minutes",
+          "RefreshToken": "minutes",
+        },
+        "UserPoolId": {
+          "Ref": "Hosts3EBB0FED",
+        },
+      },
+      "Type": "AWS::Cognito::UserPoolClient",
       "UpdateReplacePolicy": "Retain",
     },
   },

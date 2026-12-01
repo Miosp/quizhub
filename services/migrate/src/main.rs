@@ -1,11 +1,11 @@
 //! One-off job: creates the databases and service users, migrates and seeds. Safe to repeat.
 
-use anyhow::Context;
+use anyhow::{Context, anyhow};
 use common::quiz::Question;
 use common::server::{env, init_logging};
 use serde::Deserialize;
 use sqlx::migrate::Migrator;
-use sqlx::postgres::PgConnectOptions;
+use sqlx::postgres::{PgConnectOptions, PgSslMode};
 use sqlx::types::Json;
 use sqlx::{AssertSqlSafe, ConnectOptions, Connection, PgConnection};
 use uuid::Uuid;
@@ -14,6 +14,8 @@ static LIBRARY: Migrator = sqlx::migrate!("migrations/library");
 static HOSTS: Migrator = sqlx::migrate!("migrations/hosts");
 const SEED_TEMPLATES: &str = include_str!("../seed/templates.json");
 const SEED_AUTHOR: &str = "QuizHub";
+const ADMIN_DATABASE: &str = "postgres";
+const DEFAULT_PORT: u16 = 5432;
 
 #[derive(Deserialize)]
 struct SeedTemplate {
@@ -23,10 +25,19 @@ struct SeedTemplate {
     questions: Vec<Question>,
 }
 
+#[derive(Deserialize)]
+struct AdminSecret {
+    username: String,
+    password: String,
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     init_logging();
-    let admin: PgConnectOptions = env("ADMIN_DATABASE_URL")?.parse().context("ADMIN_DATABASE_URL is invalid")?;
+    let admin = match std::env::var("ADMIN_DATABASE_URL") {
+        Ok(url) => url.parse().context("ADMIN_DATABASE_URL is invalid")?,
+        Err(_) => with_secret(&env("DB_HOST")?, &env("DB_ADMIN_SECRET")?, &env("DB_CA_FILE")?)?,
+    };
     for (database, migrator) in [("library", &LIBRARY), ("hosts", &HOSTS)] {
         let mut connection = admin.connect().await?;
         create_database(&mut connection, database).await?;
@@ -43,6 +54,21 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!(database, "migrated");
     }
     Ok(())
+}
+
+/// Connection with the JSON of a Secrets Manager database secret.
+fn with_secret(host: &str, secret: &str, ca_file: &str) -> anyhow::Result<PgConnectOptions> {
+    // The parser error is dropped, because it may quote the secret.
+    let secret: AdminSecret =
+        serde_json::from_str(secret).map_err(|_| anyhow!("DB_ADMIN_SECRET needs a username and a password"))?;
+    Ok(PgConnectOptions::new_without_pgpass()
+        .host(host)
+        .port(DEFAULT_PORT)
+        .username(&secret.username)
+        .password(&secret.password)
+        .database(ADMIN_DATABASE)
+        .ssl_mode(PgSslMode::VerifyFull)
+        .ssl_root_cert(ca_file))
 }
 
 async fn create_database(connection: &mut PgConnection, name: &str) -> sqlx::Result<()> {
@@ -110,4 +136,26 @@ async fn seed(connection: &mut PgConnection) -> anyhow::Result<()> {
 async fn execute(connection: &mut PgConnection, statement: String) -> sqlx::Result<()> {
     sqlx::query(AssertSqlSafe(statement)).execute(connection).await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_secret_is_used_with_a_verified_connection() {
+        let secret = r#"{"username":"admin","password":"p@ss/word","engine":"postgres"}"#;
+        let options = with_secret("db.example", secret, "/ca.pem").unwrap();
+        assert_eq!((options.get_host(), options.get_username()), ("db.example", "admin"));
+        assert_eq!(options.get_database(), Some(ADMIN_DATABASE));
+        assert!(matches!(options.get_ssl_mode(), PgSslMode::VerifyFull));
+    }
+
+    #[test]
+    fn a_broken_secret_is_not_quoted_in_the_error() {
+        let Err(error) = with_secret("db.example", r#"{"username":"admin","password":4242}"#, "/ca.pem") else {
+            panic!("accepted");
+        };
+        assert!(!format!("{error:#}").contains("4242"));
+    }
 }

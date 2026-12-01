@@ -1,27 +1,9 @@
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
+pub use common::results::{NewResult, QuestionResult};
+use serde::Serialize;
 use sqlx::PgPool;
 use sqlx::types::Json;
 use uuid::Uuid;
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct QuestionResult {
-    pub text: String,
-    pub answers: i64,
-    pub correct: i64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NewResult {
-    pub game_id: Uuid,
-    pub host_id: String,
-    pub template_id: Option<Uuid>,
-    pub title: String,
-    pub player_count: i32,
-    pub questions: Vec<QuestionResult>,
-}
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]

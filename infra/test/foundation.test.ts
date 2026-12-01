@@ -146,6 +146,62 @@ describe('IAM', () => {
   });
 });
 
+describe('permissions besides the CDK bootstrap roles', () => {
+  const AURORA = `arn:aws:rds:eu-central-1:${ACCOUNT}:cluster:quizhub`;
+
+  const grantsOf = (roleName: string) =>
+    Object.fromEntries(
+      statementsOfRole(roleName)
+        .filter((statement) => !actionsOf(statement).includes('sts:AssumeRole'))
+        .map((statement) => [actionsOf(statement).sort().join(), [statement.Resource].flat().sort()]),
+    );
+
+  test('gh-deploy can run the one-off tasks and guard deployments', () => {
+    expect(grantsOf('quizhub-gh-deploy')).toEqual({
+      's3:PutObject': [expect.anything()],
+      'cloudformation:DescribeStacks': [
+        `arn:aws:cloudformation:eu-central-1:${ACCOUNT}:stack/Network/*`,
+        `arn:aws:cloudformation:eu-central-1:${ACCOUNT}:stack/Services-*/*`,
+      ],
+      'states:ListExecutions': [`arn:aws:states:eu-central-1:${ACCOUNT}:stateMachine:GameLoop-*`],
+      'ecs:RunTask': [
+        `arn:aws:ecs:eu-central-1:${ACCOUNT}:task-definition/quizhub-*-loadgen:*`,
+        `arn:aws:ecs:eu-central-1:${ACCOUNT}:task-definition/quizhub-*-migrate:*`,
+      ],
+      'ecs:DescribeTasks,ecs:StopTask': [`arn:aws:ecs:eu-central-1:${ACCOUNT}:task/Services-*/*`],
+      'iam:PassRole': [
+        `arn:aws:iam::${ACCOUNT}:role/Services-*-Loadgen*`,
+        `arn:aws:iam::${ACCOUNT}:role/Services-*-Migrate*`,
+      ],
+      'rds:DescribeDBClusters,rds:ModifyDBCluster': [AURORA],
+    });
+  });
+
+  test('gh-deploy can pass roles only to ECS tasks', () => {
+    const [pass] = statementsOfRole('quizhub-gh-deploy').filter((statement) =>
+      actionsOf(statement).includes('iam:PassRole'),
+    );
+    expect(pass).toMatchObject({ Condition: { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } } });
+  });
+
+  test('gh-destroy can reset the database capacity and delete configuration versions', () => {
+    expect(grantsOf('quizhub-gh-destroy')).toEqual({
+      'rds:DescribeDBClusters,rds:ModifyDBCluster': [AURORA],
+      'appconfig:DeleteHostedConfigurationVersion,appconfig:ListConfigurationProfiles,appconfig:ListHostedConfigurationVersions':
+        [`arn:aws:appconfig:eu-central-1:${ACCOUNT}:application/*`],
+      'states:ListExecutions': [
+        `arn:aws:states:eu-central-1:${ACCOUNT}:stateMachine:GameLoop-*`,
+        `arn:aws:states:eu-central-1:${ACCOUNT}:stateMachine:PublishTemplate-*`,
+      ],
+      'states:StopExecution': [
+        `arn:aws:states:eu-central-1:${ACCOUNT}:execution:GameLoop-*:*`,
+        `arn:aws:states:eu-central-1:${ACCOUNT}:execution:PublishTemplate-*:*`,
+      ],
+      'cloudformation:DescribeStacks,cloudformation:ListStacks': ['*'],
+    });
+  });
+});
+
 describe('ECR', () => {
   test('one immutable, scanned, retained repository per image', () => {
     template.resourceCountIs('AWS::ECR::Repository', CONFIG.imageRepositories.length);

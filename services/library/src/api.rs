@@ -9,9 +9,10 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::quizzes::{AddOutcome, Quiz, QuizSummary, Quizzes};
-use crate::results::{GameResult, Results};
-use crate::templates::{Listing, Submission, Template, Templates};
+use crate::results::{GameResult, NewResult, Results};
+use crate::templates::{Decision, Listing, Submission, Template, Templates};
 use crate::upstream::Hosts;
+use crate::workflow::Workflow;
 
 const MAX_TITLE_LENGTH: usize = 100;
 const MAX_DESCRIPTION_LENGTH: usize = 500;
@@ -25,10 +26,16 @@ pub struct AppState {
     pub results: Results,
     pub hosts: Hosts,
     pub verifier: TokenVerifier,
+    pub workflow: Workflow,
 }
 
 pub fn router(state: AppState) -> Router {
-    Router::new()
+    let mut router = Router::new();
+    // On AWS results only arrive through the queue, so that hosts cannot make them up.
+    if matches!(state.workflow, Workflow::Local) {
+        router = router.route("/results", post(record_result));
+    }
+    router
         .route("/ready", get(ready))
         .route("/quizzes", get(list_quizzes).post(create_quiz))
         .route("/quizzes/{id}", get(get_quiz).put(update_quiz).delete(delete_quiz))
@@ -80,13 +87,6 @@ struct Search {
 #[derive(Deserialize)]
 struct Rating {
     stars: i16,
-}
-
-#[derive(Deserialize)]
-#[serde(tag = "decision", rename_all = "lowercase")]
-enum Review {
-    Approve,
-    Reject { reason: String },
 }
 
 /// Public view of a template. Without the answers, since players could look them up during a game.
@@ -190,9 +190,21 @@ async fn publish(
         description: body.description.trim(),
         questions: &quiz.questions,
     };
-    state.templates.submit(&submission).await?;
-    // Until the moderation workflow exists, submissions go straight to the admins.
-    state.templates.queue_for_review(submission_id, None).await?;
+    if !state.templates.submit(&submission).await? {
+        return Err(ApiError::conflict("submission_changed", "this submission was sent before with other content"));
+    }
+    match &state.workflow {
+        // The submission is stored, so a failed start is made up for by the next sweep.
+        Workflow::Aws(publishing) => {
+            if let Err(error) = publishing.start_first(submission_id).await {
+                tracing::error!(submission = %submission_id, error = format!("{error:#}"), "workflow start failed");
+            }
+        }
+        // Without a workflow, submissions go straight to the admins.
+        Workflow::Local => {
+            state.templates.queue_for_review(submission_id, None).await?;
+        }
+    }
     Ok((StatusCode::ACCEPTED, Json(Submitted { id: submission_id })))
 }
 
@@ -239,22 +251,53 @@ async fn review_queue(State(templates): State<Templates>, _: Admin) -> ApiResult
 }
 
 async fn review(
-    State(templates): State<Templates>,
+    State(state): State<AppState>,
     _: Admin,
     Path(id): Path<Uuid>,
-    Json(body): Json<Review>,
+    Json(decision): Json<Decision>,
 ) -> ApiResult<StatusCode> {
-    templates.review_token(id).await?.ok_or(ApiError::NotFound("submission"))?;
-    let decided = match body {
-        Review::Approve => templates.mark_published(id).await?,
-        Review::Reject { reason } if !has_length(&reason, MAX_REASON_LENGTH) => {
-            return Err(ApiError::bad_request(format!("reason must have 1 to {MAX_REASON_LENGTH} characters")));
-        }
-        Review::Reject { reason } => templates.reject(id, &reason).await?,
-    };
-    if !decided {
-        return Err(ApiError::conflict("already_decided", "another admin has already decided"));
+    let templates = &state.templates;
+    if templates.review_token(id).await?.is_none() {
+        // A repeat, whose first call has had its effect meanwhile.
+        return match templates.carried_out(id, &decision).await? {
+            true => Ok(StatusCode::NO_CONTENT),
+            false => Err(ApiError::NotFound("submission")),
+        };
     }
+    if let Decision::Reject { reason } = &decision
+        && !has_length(reason, MAX_REASON_LENGTH)
+    {
+        return Err(ApiError::bad_request(format!("reason must have 1 to {MAX_REASON_LENGTH} characters")));
+    }
+    let already_decided = || ApiError::conflict("already_decided", "another admin has already decided");
+    match (&state.workflow, &decision) {
+        (Workflow::Aws(publishing), _) => {
+            // In its own task, because this request is dropped when its caller gives up.
+            let publishing = publishing.clone();
+            let deciding = tokio::spawn(async move { publishing.decide(id, &decision).await });
+            match deciding.await.map_err(anyhow::Error::from)? {
+                Ok(true) => Ok(StatusCode::NO_CONTENT),
+                Ok(false) => Err(already_decided()),
+                Err(error) => Err(ApiError::Unavailable(error)),
+            }
+        }
+        (Workflow::Local, Decision::Approve) if templates.mark_published(id).await? => Ok(StatusCode::NO_CONTENT),
+        (Workflow::Local, Decision::Reject { reason }) if templates.reject(id, reason).await? => {
+            Ok(StatusCode::NO_CONTENT)
+        }
+        (Workflow::Local, _) => Err(already_decided()),
+    }
+}
+
+async fn record_result(
+    State(results): State<Results>,
+    host: Host,
+    Json(result): Json<NewResult>,
+) -> ApiResult<StatusCode> {
+    if result.host_id != host.id {
+        return Err(ApiError::Forbidden("not your game".into()));
+    }
+    results.record(&result).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

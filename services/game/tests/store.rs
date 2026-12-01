@@ -36,6 +36,7 @@ async fn create(store: &Store, max_players: u32, questions: &[Question]) -> Game
         phase_started_at: 0,
         phase_ends_at: 0,
         prepared: false,
+        start_requested: false,
     };
     store.create(&mut game, questions).await.unwrap();
     game
@@ -149,21 +150,21 @@ async fn phases_only_move_forward() {
 async fn a_game_starts_once_and_only_after_preparing() {
     let store = store().await;
     let game = create(&store, 10, &[question(0)]).await;
-    assert!(!store.request_start(&game.id).await.unwrap());
+    assert!(store.request_start(&game.id).await.unwrap().is_none());
     assert!(store.mark_prepared(&game.id).await.unwrap());
     assert!(!store.mark_prepared(&game.id).await.unwrap());
-    assert!(store.request_start(&game.id).await.unwrap());
-    assert!(!store.request_start(&game.id).await.unwrap());
+    assert!(store.request_start(&game.id).await.unwrap().is_some());
+    assert!(store.request_start(&game.id).await.unwrap().is_none());
 }
 
 #[tokio::test]
 async fn skipping_shortens_every_wait_of_the_loop() {
     let store = store().await;
     let game = create(&store, 10, &[question(0), question(1)]).await;
-    assert!(!store.skip_phase(&game.id, Phase::Open, 0).await.unwrap());
+    assert!(store.skip_phase(&game.id, Phase::Open, 0).await.unwrap().is_none());
     let skipper = async {
         for index in 0..game.question_count {
-            while !store.skip_phase(&game.id, Phase::Open, index).await.unwrap() {
+            while store.skip_phase(&game.id, Phase::Open, index).await.unwrap().is_none() {
                 tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             }
         }
@@ -180,8 +181,8 @@ async fn a_late_skip_does_not_shorten_the_next_wait() {
     let game = Game { reveal_ms: 60_000, ..game };
     assert!(store.open_question(&game, 0).await.unwrap());
     assert!(store.close_question(&game, 0).await.unwrap());
-    assert!(!store.skip_phase(&game.id, Phase::Open, 0).await.unwrap());
-    assert!(store.skip_phase(&game.id, Phase::Closed, 0).await.unwrap());
+    assert!(store.skip_phase(&game.id, Phase::Open, 0).await.unwrap().is_none());
+    assert!(store.skip_phase(&game.id, Phase::Closed, 0).await.unwrap().is_some());
 }
 
 #[tokio::test]
@@ -194,4 +195,48 @@ async fn repeating_the_same_answer_write_succeeds() {
     }
     let changed = Answer { option: 1, ..answer };
     assert!(!store.submit_answer(&game.id, 0, &changed).await.unwrap());
+}
+
+#[tokio::test]
+async fn results_exist_once_the_game_is_finished() {
+    let store = store().await;
+    let template = Uuid::new_v4();
+    let mut game = create(&store, 10, &[question(1), question(0)]).await;
+    game.source_template_id = Some(template.to_string());
+    store.create(&mut game, &[question(1), question(0)]).await.unwrap();
+    for option in [1, 1, 0] {
+        let player = player("p");
+        store.join(&game.id, &player).await.unwrap();
+        answer(&store, &game, 0, &player, option).await;
+    }
+    assert_eq!(store.result(&game.id).await.unwrap(), None);
+    assert!(store.end(&game.id, Phase::Finished).await.unwrap());
+    let result = store.result(&game.id).await.unwrap().unwrap();
+    assert_eq!((result.player_count, result.template_id), (3, Some(template)));
+    let questions: Vec<_> = result.questions.iter().map(|question| (question.answers, question.correct)).collect();
+    assert_eq!(questions, [(3, 2), (0, 0)]);
+    assert_eq!(store.result("missing").await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn scores_are_complete_when_the_answer_is_revealed() {
+    let store = store().await;
+    let game = Game { reveal_ms: 60_000, ..create(&store, 10, &[question(1)]).await };
+    let ala = player("Ala");
+    store.join(&game.id, &ala).await.unwrap();
+    answer(&store, &game, 0, &ala, 1).await;
+    let (id, session) = (game.id.clone(), ala.session_id.clone());
+    let revealed = async {
+        while store.skip_phase(&id, Phase::Open, 0).await.unwrap().is_none() {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        while store.game(&id).await.unwrap().unwrap().phase != Phase::Closed {
+            tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+        }
+        store.player(&id, &session).await.unwrap().unwrap().scored_questions
+    };
+    tokio::select! {
+        scored = revealed => assert_eq!(scored, 1),
+        played = local_loop::play(&store, &game) => panic!("{played:?}"),
+    }
 }

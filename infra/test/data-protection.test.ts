@@ -1,5 +1,17 @@
-import { Match } from 'aws-cdk-lib/assertions';
-import { expectTagged, templateOf } from './fixtures';
+import { Match, Template } from 'aws-cdk-lib/assertions';
+import { CONFIG } from '../lib/config';
+import { DataProtectionStack } from '../lib/data-protection-stack';
+import { DataStack } from '../lib/data-stack';
+import {
+  ALL_DEPLOYED,
+  NO_ARTIFACTS,
+  actionsOf,
+  expectTagged,
+  identityStatements,
+  lambdaArtifacts,
+  synthStacks,
+  templateOf,
+} from './fixtures';
 
 const template = templateOf('DataProtection');
 
@@ -78,6 +90,55 @@ test('Aurora restore tests use the data subnet group', () => {
         'Fn::GetStackOutput': Match.objectLike({ OutputName: Match.stringLikeRegexp('AuroraSubnetGroup') }),
       },
     },
+  });
+});
+
+describe('restore validator', () => {
+  const withValidator = (artifactsDir: string) => {
+    const app = synthStacks(ALL_DEPLOYED);
+    const { auroraSubnetGroup } = app.node.findChild('Data') as DataStack;
+    return Template.fromStack(
+      new DataProtectionStack(app, 'WithValidator', {
+        env: { account: CONFIG.account, region: CONFIG.region },
+        auroraSubnetGroup,
+        restoreValidator: { artifactsDir },
+      }),
+    );
+  };
+
+  test('is left out by default', () => {
+    template.resourceCountIs('AWS::Lambda::Function', 0);
+  });
+
+  test('reacts to completed restore tests of this plan', () => {
+    withValidator(NO_ARTIFACTS).hasResourceProperties('AWS::Events::Rule', {
+      EventPattern: {
+        source: ['aws.backup'],
+        'detail-type': ['Restore Job State Change'],
+        detail: {
+          status: ['COMPLETED'],
+          resourceType: ['DynamoDB'],
+          restoreTestingPlanArn: [{ 'Fn::GetAtt': ['RestoreTest', 'RestoreTestingPlanArn'] }],
+        },
+      },
+    });
+  });
+
+  test('may only read the tables and report a result', () => {
+    const actions = identityStatements(withValidator(NO_ARTIFACTS)).flatMap(actionsOf);
+    expect(actions.sort()).toEqual([
+      'backup:PutRestoreValidationResult',
+      'dynamodb:Scan',
+      'logs:CreateLogStream',
+      'logs:PutLogEvents',
+    ]);
+  });
+
+  test('cannot be deployed without its binary', () => {
+    const blocker = 'DeployBlockedMissingLambdaBinaries';
+    expect(withValidator(NO_ARTIFACTS).findParameters(blocker)).toHaveProperty(blocker);
+    const complete = lambdaArtifacts(['restore-validator']);
+    expect(withValidator(complete).findParameters(blocker)).toEqual({});
   });
 });
 

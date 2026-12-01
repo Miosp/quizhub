@@ -18,8 +18,10 @@ use aws_sdk_dynamodb::operation::put_item::PutItemError;
 use aws_sdk_dynamodb::operation::transact_write_items::TransactWriteItemsError;
 use aws_sdk_dynamodb::operation::update_item::UpdateItemError;
 use aws_sdk_dynamodb::types::{
-    AttributeValue, CancellationReason, Put, ReturnValuesOnConditionCheckFailure, Select, TransactWriteItem, Update,
+    AttributeValue, CancellationReason, Put, ReturnValue, ReturnValuesOnConditionCheckFailure, Select,
+    TransactWriteItem, Update,
 };
+use common::results::{NewResult, QuestionResult};
 use futures::{StreamExt, TryStreamExt, stream};
 use rand::RngExt;
 use serde::Serialize;
@@ -29,11 +31,15 @@ use uuid::Uuid;
 use crate::domain::{Answer, Game, Phase, Player, Question, now_ms};
 
 const META: &str = "META";
+const QUESTION_PREFIX: &str = "QUESTION#";
+const START_TOKEN: &str = "startToken";
+const PHASE_TOKEN: &str = "phaseToken";
 const PIN: &str = "PIN";
 const ITEM_LIFETIME_SECONDS: u64 = 24 * 3600;
 const PIN_RANGE: std::ops::Range<u32> = 100_000..1_000_000;
 const CREATE_ATTEMPTS: u32 = 5;
 const SCORING_CONCURRENCY: usize = 32;
+const RESULT_CONCURRENCY: usize = 8;
 
 /// Keeps retried writes within the 2 s request timeout between services.
 const RETRY_BUDGET: Duration = Duration::from_millis(1500);
@@ -60,6 +66,17 @@ pub enum JoinOutcome {
     Rejected,
     /// Too much contention; the player may retry.
     Busy,
+}
+
+/// Token of the workflow task that a game is waiting in, if there is one. Not `Debug`: whoever knows it can
+/// answer the task.
+#[derive(Clone)]
+pub struct WaitToken(pub Option<String>);
+
+impl WaitToken {
+    fn read(game: &Item, attribute: &str) -> Self {
+        Self(game.get(attribute).and_then(|value| value.as_s().ok()).cloned())
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -247,13 +264,35 @@ impl Store {
     }
 
     /// Records that the host wants to start; only the first call on a prepared game succeeds.
-    pub async fn request_start(&self, game_id: &str) -> anyhow::Result<bool> {
+    pub async fn request_start(&self, game_id: &str) -> anyhow::Result<Option<WaitToken>> {
         let values = HashMap::from([
             (":true".to_owned(), AttributeValue::Bool(true)),
             (":lobby".to_owned(), phase_value(Phase::Lobby)?),
         ]);
         let condition = "phase = :lobby AND prepared = :true AND attribute_not_exists(startRequested)";
-        self.update_meta(game_id, "SET startRequested = :true", condition, values).await
+        let game = self.try_update_meta(game_id, "SET startRequested = :true", condition, values).await?;
+        Ok(game.map(|game| WaitToken::read(&game, START_TOKEN)))
+    }
+
+    /// Token of a start that was requested but has not taken effect, so that it can be sent again.
+    pub async fn pending_start(&self, game_id: &str) -> anyhow::Result<Option<WaitToken>> {
+        let game = self.meta(game_id).await?;
+        let pending = game.contains_key("startRequested") && game.get("phase") == Some(&phase_value(Phase::Lobby)?);
+        Ok(pending.then(|| WaitToken::read(&game, START_TOKEN)))
+    }
+
+    /// Token of a phase that is over but has not been left, so that it can be sent again.
+    pub async fn pending_skip(&self, game_id: &str, phase: Phase, question_index: u32) -> anyhow::Result<WaitToken> {
+        let game = self.meta(game_id).await?;
+        let current = game.get("phase") == Some(&phase_value(phase)?)
+            && game.get("questionIndex") == Some(&n(question_index))
+            && matches!(phase, Phase::Open | Phase::Closed);
+        Ok(if current { WaitToken::read(&game, PHASE_TOKEN) } else { WaitToken(None) })
+    }
+
+    async fn meta(&self, game_id: &str) -> anyhow::Result<Item> {
+        let request = self.client.get_item().table_name(&self.table).set_key(Some(key(game_key(game_id), META)));
+        Ok(request.consistent_read(true).send().await?.item.unwrap_or_default())
     }
 
     /// Opens a question; returns false if the game is not ready for it.
@@ -294,7 +333,12 @@ impl Store {
     }
 
     /// Ends the wait the host is looking at; a wait that is already over stays untouched.
-    pub async fn skip_phase(&self, game_id: &str, phase: Phase, question_index: u32) -> anyhow::Result<bool> {
+    pub async fn skip_phase(
+        &self,
+        game_id: &str,
+        phase: Phase,
+        question_index: u32,
+    ) -> anyhow::Result<Option<WaitToken>> {
         let values = HashMap::from([
             (":open".to_owned(), phase_value(Phase::Open)?),
             (":closed".to_owned(), phase_value(Phase::Closed)?),
@@ -304,7 +348,8 @@ impl Store {
         ]);
         let condition =
             "phase IN (:open, :closed) AND phase = :phase AND questionIndex = :index AND phaseEndsAt > :now";
-        self.update_meta(game_id, "SET phaseEndsAt = :now", condition, values).await
+        let game = self.try_update_meta(game_id, "SET phaseEndsAt = :now", condition, values).await?;
+        Ok(game.map(|game| WaitToken::read(&game, PHASE_TOKEN)))
     }
 
     /// Moves a game to a final phase; returns false if it already was in one.
@@ -331,7 +376,7 @@ impl Store {
     }
 
     async fn add_points(&self, game_id: &str, session_id: &str, index: u32, points: u64) -> anyhow::Result<()> {
-        let result = self
+        let request = self
             .client
             .update_item()
             .table_name(&self.table)
@@ -339,14 +384,48 @@ impl Store {
             .update_expression("SET score = score + :points, scoredQuestions = :next")
             .condition_expression("attribute_exists(pk) AND scoredQuestions < :next")
             .expression_attribute_values(":points", n(points))
-            .expression_attribute_values(":next", n(index + 1))
-            .send()
-            .await;
-        match result {
-            Ok(_) => Ok(()),
-            Err(error) if error.code() == Some(CONDITION_FAILED_ERROR) => Ok(()),
-            Err(error) => Err(error).context("adding points"),
+            .expression_attribute_values(":next", n(index + 1));
+        let mut backoff = Backoff::new();
+        loop {
+            let error = match request.clone().send().await {
+                Ok(_) => return Ok(()),
+                Err(error) => error,
+            };
+            // A repeated join checks the same item.
+            let conflict = matches!(error.as_service_error(), Some(UpdateItemError::TransactionConflictException(_)));
+            if error.code() == Some(CONDITION_FAILED_ERROR) {
+                return Ok(());
+            }
+            if !conflict || !backoff.wait().await {
+                return Err(error).context("adding points");
+            }
         }
+    }
+
+    /// Result of a finished game; `None` while it is not finished.
+    pub async fn result(&self, game_id: &str) -> anyhow::Result<Option<NewResult>> {
+        let Some(game) = self.game(game_id).await?.filter(|game| game.phase == Phase::Finished) else {
+            return Ok(None);
+        };
+        let questions: Vec<Question> = self.query(game_id, QUESTION_PREFIX).await?;
+        let questions = stream::iter(questions.into_iter().zip(0..))
+            .map(|(question, index)| async move {
+                let answers = self.answers(game_id, index).await?;
+                let correct = answers.iter().filter(|answer| answer.option == question.correct_option).count();
+                let (answers, correct) = (answers.len() as i64, correct as i64);
+                anyhow::Ok(QuestionResult { text: question.text, answers, correct })
+            })
+            .buffered(RESULT_CONCURRENCY)
+            .try_collect()
+            .await?;
+        Ok(Some(NewResult {
+            game_id: game.id.parse().context("game ID is not a UUID")?,
+            host_id: game.host_id,
+            template_id: game.source_template_id.and_then(|id| id.parse().ok()),
+            title: game.title,
+            player_count: game.player_count as i32,
+            questions,
+        }))
     }
 
     /// Conditionally updates the game item; returns false if the condition does not hold.
@@ -355,8 +434,19 @@ impl Store {
         game_id: &str,
         update: &str,
         condition: &str,
-        mut values: HashMap<String, AttributeValue>,
+        values: HashMap<String, AttributeValue>,
     ) -> anyhow::Result<bool> {
+        Ok(self.try_update_meta(game_id, update, condition, values).await?.is_some())
+    }
+
+    /// Conditionally updates the game item and returns it; `None` if the condition does not hold.
+    async fn try_update_meta(
+        &self,
+        game_id: &str,
+        update: &str,
+        condition: &str,
+        mut values: HashMap<String, AttributeValue>,
+    ) -> anyhow::Result<Option<Item>> {
         let write_id = Uuid::new_v4().to_string();
         values.insert(":writeId".into(), s(&write_id));
         let request = self
@@ -367,17 +457,18 @@ impl Store {
             .update_expression(format!("{update}, lastWrite = :writeId"))
             .condition_expression(format!("attribute_exists(pk) AND ({condition})"))
             .set_expression_attribute_values(Some(values))
+            .return_values(ReturnValue::AllNew)
             .return_values_on_condition_check_failure(ReturnValuesOnConditionCheckFailure::AllOld);
         let mut backoff = Backoff::new();
         loop {
             let error = match request.clone().send().await {
-                Ok(_) => return Ok(true),
+                Ok(output) => return Ok(Some(output.attributes.unwrap_or_default())),
                 Err(error) => error,
             };
             if let Some(UpdateItemError::ConditionalCheckFailedException(failure)) = error.as_service_error() {
                 // The last write is this one if the SDK repeated a write whose response was lost.
-                let last_write = failure.item().and_then(|item| item.get("lastWrite"));
-                return Ok(last_write == Some(&s(&write_id)));
+                let item = failure.item().filter(|item| item.get("lastWrite") == Some(&s(&write_id)));
+                return Ok(item.cloned());
             }
             // A join transaction is changing the same item. The SDK does not retry this by itself.
             let conflict = matches!(error.as_service_error(), Some(UpdateItemError::TransactionConflictException(_)));
@@ -463,7 +554,7 @@ fn pin_key(pin: &str) -> String {
 }
 
 fn question_key(index: u32) -> String {
-    format!("QUESTION#{index:03}")
+    format!("{QUESTION_PREFIX}{index:03}")
 }
 
 fn player_key(session_id: &str) -> String {

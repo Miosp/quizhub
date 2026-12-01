@@ -136,6 +136,7 @@ struct HostState {
     game: GameView,
     pin: String,
     prepared: bool,
+    start_requested: bool,
     answer_count: usize,
     /// Answers per option of the current question, once it is closed.
     distribution: Option<Vec<usize>>,
@@ -191,6 +192,7 @@ async fn create(
         phase_started_at: 0,
         phase_ends_at: 0,
         prepared: false,
+        start_requested: false,
     };
     state.store.create(&mut game, &quiz.questions).await?;
     Ok((StatusCode::CREATED, Json(game_view(&state.store, &game).await?)))
@@ -225,6 +227,7 @@ async fn host_view(State(store): State<Store>, host: Host, Path(id): Path<Uuid>)
         game: view,
         pin: game.pin,
         prepared: game.prepared,
+        start_requested: game.start_requested,
         answer_count: answers.len(),
         distribution,
         leaderboard,
@@ -248,23 +251,31 @@ async fn prepare(State(state): State<AppState>, host: Host, Path(id): Path<Uuid>
 async fn start(State(state): State<AppState>, host: Host, Path(id): Path<Uuid>) -> ApiResult<StatusCode> {
     let id = id.to_string();
     let game = load_own(&state.store, &id, &host).await?;
-    if !state.store.request_start(&id).await? {
+    if let Some(token) = state.store.request_start(&id).await? {
+        state.workflow.start(&state.store, &game, &host, &token).await?;
+    } else if let Some(token) = state.store.pending_start(&id).await? {
+        state.workflow.resume(&token).await?;
+    } else {
         return Err(ApiError::conflict("not_startable", "the game is not prepared or has already started"));
     }
-    state.workflow.start(&state.store, &game);
     Ok(StatusCode::ACCEPTED)
 }
 
 async fn skip(
-    State(store): State<Store>,
+    State(state): State<AppState>,
     host: Host,
     Path(id): Path<Uuid>,
     Json(body): Json<SkipPhase>,
 ) -> ApiResult<StatusCode> {
     let id = id.to_string();
-    load_own(&store, &id, &host).await?;
-    if !store.skip_phase(&id, body.phase, body.question_index).await? {
-        return Err(ApiError::conflict("nothing_to_skip", "there is no running wait to skip"));
+    load_own(&state.store, &id, &host).await?;
+    if let Some(token) = state.store.skip_phase(&id, body.phase, body.question_index).await? {
+        state.workflow.resume(&token).await?;
+    } else {
+        let token = state.store.pending_skip(&id, body.phase, body.question_index).await?;
+        if !state.workflow.resume(&token).await? {
+            return Err(ApiError::conflict("nothing_to_skip", "there is no running wait to skip"));
+        }
     }
     Ok(StatusCode::ACCEPTED)
 }

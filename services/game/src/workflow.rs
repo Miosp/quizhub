@@ -2,25 +2,35 @@
 
 use anyhow::ensure;
 use aws_sdk_eventbridge::types::PutEventsRequestEntry;
+use common::auth::Host;
+use common::task_token::TaskTokens;
 use serde_json::json;
 
 use crate::domain::Game;
 use crate::local_loop;
-use crate::store::Store;
+use crate::store::{Store, WaitToken};
+use crate::upstream::Upstream;
 
 const EVENT_SOURCE: &str = "quizhub.game";
 const GAME_STARTED: &str = "GameStarted";
 
 #[derive(Debug, Clone)]
 pub enum Workflow {
-    Aws { events: aws_sdk_eventbridge::Client, bus: String },
-    Local,
+    Aws {
+        events: aws_sdk_eventbridge::Client,
+        bus: String,
+        tasks: TaskTokens,
+    },
+    /// Finished games are sent to `library`, which only accepts them when it runs locally as well.
+    Local {
+        upstream: Upstream,
+    },
 }
 
 impl Workflow {
     /// Starts preparing capacity for a game that is still in the lobby.
     pub async fn prepare(&self, game: &Game) -> anyhow::Result<()> {
-        let Self::Aws { events, bus } = self else {
+        let Self::Aws { events, bus, .. } = self else {
             return Ok(());
         };
         let detail = json!({
@@ -40,10 +50,20 @@ impl Workflow {
         Ok(())
     }
 
-    /// Runs the rounds. On AWS the workflow notices the `startRequested` flag set by the store.
-    pub fn start(&self, store: &Store, game: &Game) {
-        if matches!(self, Self::Local) {
-            tokio::spawn(local_loop::run(store.clone(), game.clone()));
+    /// Runs the rounds. A workflow that does not wait yet notices the `startRequested` flag instead.
+    pub async fn start(&self, store: &Store, game: &Game, host: &Host, token: &WaitToken) -> anyhow::Result<()> {
+        if let Self::Local { upstream } = self {
+            tokio::spawn(local_loop::run(store.clone(), game.clone(), upstream.clone(), host.token.clone()));
+        }
+        self.resume(token).await?;
+        Ok(())
+    }
+
+    /// Ends the current wait of the workflow; returns false if there was none.
+    pub async fn resume(&self, token: &WaitToken) -> anyhow::Result<bool> {
+        match (self, &token.0) {
+            (Self::Aws { tasks, .. }, Some(token)) => tasks.succeed(token, &json!({})).await,
+            _ => Ok(false),
         }
     }
 }

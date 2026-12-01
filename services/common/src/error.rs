@@ -3,6 +3,10 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
+/// Shutdowns, starting up, and a writer that has become a reader.
+const UNAVAILABLE_STATES: [&str; 4] = ["57P01", "57P02", "57P03", "25006"];
+const CONNECTION_CLASS: &str = "08";
+
 /// Error returned to HTTP clients as `{"error": code, "message": text}`.
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -59,9 +63,20 @@ impl ApiError {
     }
 }
 
+/// The database is down, paused, restarting or failing over.
+fn is_unavailable(error: &sqlx::Error) -> bool {
+    match error {
+        sqlx::Error::Io(_) | sqlx::Error::Tls(_) | sqlx::Error::PoolTimedOut | sqlx::Error::PoolClosed => true,
+        sqlx::Error::Database(error) => error
+            .code()
+            .is_some_and(|code| UNAVAILABLE_STATES.contains(&code.as_ref()) || code.starts_with(CONNECTION_CLASS)),
+        _ => false,
+    }
+}
+
 impl From<sqlx::Error> for ApiError {
     fn from(error: sqlx::Error) -> Self {
-        Self::Internal(error.into())
+        if is_unavailable(&error) { Self::Unavailable(error.into()) } else { Self::Internal(error.into()) }
     }
 }
 

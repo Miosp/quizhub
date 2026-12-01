@@ -5,6 +5,9 @@ import * as route53 from 'aws-cdk-lib/aws-route53';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
 import { ProjectConfig } from './config';
+import { AURORA_CLUSTER_ID } from './data-names';
+import { FOUNDATION_OUTPUT } from './permanent-outputs';
+import { GAME_LOOP_ID, ONE_OFF_TASK_IDS, PUBLISH_TEMPLATE_ID, SERVICES_STACK_PREFIX, taskFamily } from './services/names';
 
 const GITHUB_OIDC_URL = 'https://token.actions.githubusercontent.com';
 const GITHUB_OIDC_HOST = 'token.actions.githubusercontent.com';
@@ -129,6 +132,31 @@ export class FoundationStack extends Stack {
         resources: [this.resultsBucket.arnForObjects('*')],
       }),
     );
+    this.grantDeploy(this.roles['gh-deploy']);
+    this.grantAuroraCapacity(this.roles['gh-deploy']);
+    this.grantAuroraCapacity(this.roles['gh-destroy']);
+    // Running executions are stopped before their services disappear.
+    const stateMachineArns = (resource: string, suffix: string) =>
+      [GAME_LOOP_ID, PUBLISH_TEMPLATE_ID].map(
+        (id) => `arn:aws:states:${this.region}:${this.account}:${resource}:${id}-*${suffix}`,
+      );
+    this.roles['gh-destroy'].addToPolicy(
+      new iam.PolicyStatement({ actions: ['states:ListExecutions'], resources: stateMachineArns('stateMachine', '') }),
+    );
+    this.roles['gh-destroy'].addToPolicy(
+      new iam.PolicyStatement({ actions: ['states:StopExecution'], resources: stateMachineArns('execution', ':*') }),
+    );
+    // Versions created while an environment runs are unknown to its stack and block its deletion.
+    this.roles['gh-destroy'].addToPolicy(
+      new iam.PolicyStatement({
+        actions: [
+          'appconfig:DeleteHostedConfigurationVersion',
+          'appconfig:ListConfigurationProfiles',
+          'appconfig:ListHostedConfigurationVersions',
+        ],
+        resources: [`arn:aws:appconfig:${this.region}:${this.account}:application/*`],
+      }),
+    );
     this.roles['gh-destroy'].addToPolicy(
       new iam.PolicyStatement({
         actions: ['cloudformation:ListStacks', 'cloudformation:DescribeStacks'],
@@ -138,9 +166,38 @@ export class FoundationStack extends Stack {
 
     new CfnOutput(this, 'HostedZoneId', { value: this.zone.hostedZoneId });
     new CfnOutput(this, 'NameServers', { value: Fn.join(',', this.zone.hostedZoneNameServers!) });
-    new CfnOutput(this, 'ResultsBucketName', { value: this.resultsBucket.bucketName });
+    new CfnOutput(this, FOUNDATION_OUTPUT.resultsBucketName, { value: this.resultsBucket.bucketName });
     for (const [name, role] of Object.entries(this.roles)) {
       new CfnOutput(this, `${name}-arn`, { value: role.roleArn });
     }
+  }
+
+  /** What `up` does besides deploying: deployment guard, one-off tasks. */
+  private grantDeploy(role: iam.Role) {
+    const arn = (service: string, resource: string) => `arn:aws:${service}:${this.region}:${this.account}:${resource}`;
+    const allow = (actions: string[], resources: string[], conditions?: iam.PolicyStatementProps['conditions']) =>
+      role.addToPolicy(new iam.PolicyStatement({ actions, resources, conditions }));
+
+    allow(['cloudformation:DescribeStacks'], [
+      arn('cloudformation', `stack/${SERVICES_STACK_PREFIX}*/*`),
+      arn('cloudformation', 'stack/Network/*'),
+    ]);
+    allow(['states:ListExecutions'], [arn('states', `stateMachine:${GAME_LOOP_ID}-*`)]);
+    allow(['ecs:RunTask'], ONE_OFF_TASK_IDS.map((id) => arn('ecs', `task-definition/${taskFamily('*', id)}:*`)));
+    allow(['ecs:DescribeTasks', 'ecs:StopTask'], [arn('ecs', `task/${SERVICES_STACK_PREFIX}*/*`)]);
+    allow(
+      ['iam:PassRole'],
+      ONE_OFF_TASK_IDS.map((id) => `arn:aws:iam::${this.account}:role/${SERVICES_STACK_PREFIX}*-${id}*`),
+      { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } },
+    );
+  }
+
+  private grantAuroraCapacity(role: iam.Role) {
+    role.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['rds:DescribeDBClusters', 'rds:ModifyDBCluster'],
+        resources: [`arn:aws:rds:${this.region}:${this.account}:cluster:${AURORA_CLUSTER_ID}`],
+      }),
+    );
   }
 }
