@@ -1,0 +1,22 @@
+[
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000001",
+    "title": "Cloud basics",
+    "description": "Regions, zones and other words every cloud talk uses.",
+    "questions": [
+      {"text": "What is an Availability Zone?", "options": ["A country", "One or more isolated data centers in a region", "A price tier", "A firewall rule"], "correctOption": 1},
+      {"text": "Which service is a content delivery network?", "options": ["CloudFront", "DynamoDB", "Cognito", "SQS"], "correctOption": 0},
+      {"text": "What does a load balancer do?", "options": ["Stores files", "Sends email", "Spreads requests over healthy targets", "Encrypts disks"], "correctOption": 2}
+    ]
+  },
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000002",
+    "title": "Geography warm-up",
+    "description": "Three quick questions to start a lecture.",
+    "questions": [
+      {"text": "What is the capital of Poland?", "options": ["Kraków", "Wrocław", "Warsaw", "Gdańsk"], "correctOption": 2},
+      {"text": "Which river flows through Wrocław?", "options": ["Vistula", "Oder", "Warta", "Bug"], "correctOption": 1},
+      {"text": "Which is the largest ocean?", "options": ["Atlantic", "Indian", "Arctic", "Pacific"], "correctOption": 3}
+    ]
+  }
+]

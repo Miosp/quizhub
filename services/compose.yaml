@@ -1,0 +1,16 @@
+# Databases for local development and integration tests.
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.1.0
+    command: -jar DynamoDBLocal.jar -inMemory -sharedDb
+    ports: ["127.0.0.1:8000:8000"]
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: quizhub
+      POSTGRES_PASSWORD: quizhub
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      test: pg_isready -U quizhub
+      interval: 1s
+      retries: 30

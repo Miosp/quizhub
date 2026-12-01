@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = ["common", "e2e", "game", "hosts", "library", "migrate", "testkit"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"
+strip = true

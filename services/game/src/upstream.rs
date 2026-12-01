@@ -1,0 +1,58 @@
+//! Calls to the `library` and `hosts` services, on behalf of the signed-in host.
+
+use std::time::Duration;
+
+use anyhow::anyhow;
+use common::error::ApiError;
+use common::settings::PlanLimits;
+use reqwest::StatusCode;
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+
+use crate::domain::Question;
+
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(2);
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuizSnapshot {
+    pub title: String,
+    pub source_template_id: Option<String>,
+    pub questions: Vec<Question>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct HostPlan {
+    pub limits: PlanLimits,
+}
+
+#[derive(Debug, Clone)]
+pub struct Upstream {
+    http: reqwest::Client,
+    library_url: String,
+    hosts_url: String,
+}
+
+impl Upstream {
+    pub fn new(http: reqwest::Client, library_url: String, hosts_url: String) -> Self {
+        Self { http, library_url, hosts_url }
+    }
+
+    pub async fn quiz(&self, quiz_id: &str, token: &str) -> Result<QuizSnapshot, ApiError> {
+        self.get(&format!("{}/quizzes/{quiz_id}", self.library_url), token, "quiz").await
+    }
+
+    pub async fn plan(&self, token: &str) -> Result<HostPlan, ApiError> {
+        self.get(&format!("{}/me/plan", self.hosts_url), token, "host").await
+    }
+
+    async fn get<T: DeserializeOwned>(&self, url: &str, token: &str, what: &'static str) -> Result<T, ApiError> {
+        let request = self.http.get(url).bearer_auth(token).timeout(REQUEST_TIMEOUT);
+        let response = request.send().await.map_err(|error| ApiError::Unavailable(error.into()))?;
+        match response.status() {
+            StatusCode::NOT_FOUND | StatusCode::FORBIDDEN => Err(ApiError::NotFound(what)),
+            status if status.is_success() => response.json().await.map_err(|error| ApiError::Unavailable(error.into())),
+            status => Err(ApiError::Unavailable(anyhow!("{url} returned {status}"))),
+        }
+    }
+}

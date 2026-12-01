@@ -2,6 +2,8 @@ name: ci
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -27,3 +29,20 @@ jobs:
       - run: npm run build
       - run: npm test -- --ci
       - run: npx cdk synth --quiet
+
+  services:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: services
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable && rustup default stable
+      - run: docker compose up -d --wait
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Migrate twice, since the job must be repeatable
+        env:
+          ADMIN_DATABASE_URL: postgres://quizhub:quizhub@localhost:5433/postgres
+        run: cargo run --locked -p migrate && cargo run --locked -p migrate

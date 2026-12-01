@@ -1,0 +1,20 @@
+[package]
+name = "testkit"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aws-sdk-dynamodb = "1.141.0"
+axum = "0.8.9"
+base64 = "0.23.1"
+jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }
+rand = "0.10.4"
+rsa = "0.10.0"
+serde_json = "1.0.154"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "migrate"] }
+tokio = { version = "1.54.1", features = ["full"] }
+uuid = { version = "1.29.3", features = ["v4"] }
