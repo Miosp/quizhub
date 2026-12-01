@@ -1,0 +1,26 @@
+{
+  "name": "quizhub-infra",
+  "private": true,
+  "bin": {
+    "quizhub": "bin/quizhub.js"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "test": "jest",
+    "synth": "cdk synth --quiet",
+    "cdk": "cdk"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.0.0",
+    "aws-cdk": "~2.1146.1",
+    "jest": "^30.0.0",
+    "ts-jest": "^29.4.0",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.9.0"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "~2.274.0",
+    "constructs": "^10.4.2"
+  }
+}

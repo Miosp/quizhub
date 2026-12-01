@@ -1,0 +1,9 @@
+node_modules/
+cdk.out/
+target/
+.env
+.env.*
+
+# Internal planning notes, kept local
+docs/
+PLAN.md

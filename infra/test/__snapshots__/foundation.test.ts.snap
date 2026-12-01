@@ -1,0 +1,663 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`template snapshot 1`] = `
+{
+  "Outputs": {
+    "NameServers": {
+      "Value": {
+        "Fn::Join": [
+          ",",
+          {
+            "Fn::GetAtt": [
+              "ZoneA5DE4B68",
+              "NameServers",
+            ],
+          },
+        ],
+      },
+    },
+    "ResultsBucketName": {
+      "Value": {
+        "Ref": "Results25575328",
+      },
+    },
+    "ghdeployarn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ghdeploy2F2DE770",
+          "Arn",
+        ],
+      },
+    },
+    "ghdestroyarn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ghdestroy0F1B0409",
+          "Arn",
+        ],
+      },
+    },
+    "ghimagesarn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ghimagesEA38DEB1",
+          "Arn",
+        ],
+      },
+    },
+    "ghpermanentarn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ghpermanentEE4C9352",
+          "Arn",
+        ],
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "ApexPlaceholderD3F9B5CC": {
+      "Properties": {
+        "HostedZoneId": {
+          "Ref": "ZoneA5DE4B68",
+        },
+        "Name": "quizhub.ludwina.top.",
+        "ResourceRecords": [
+          "192.0.2.1",
+        ],
+        "TTL": "1800",
+        "Type": "A",
+      },
+      "Type": "AWS::Route53::RecordSet",
+    },
+    "GithubOidc86785739": {
+      "Properties": {
+        "ClientIdList": [
+          "sts.amazonaws.com",
+        ],
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+        "Url": "https://token.actions.githubusercontent.com",
+      },
+      "Type": "AWS::IAM::OIDCProvider",
+    },
+    "Repogame4B20CBA6": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true,
+        },
+        "ImageTagMutability": "IMMUTABLE",
+        "LifecyclePolicy": {
+          "LifecyclePolicyText": "{"rules":[{"rulePriority":1,"selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countNumber":7,"countUnit":"days"},"action":{"type":"expire"}},{"rulePriority":2,"selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":20},"action":{"type":"expire"}}]}",
+        },
+        "RepositoryName": "quizhub/game",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::ECR::Repository",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "RepohostsDE70F0C8": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true,
+        },
+        "ImageTagMutability": "IMMUTABLE",
+        "LifecyclePolicy": {
+          "LifecyclePolicyText": "{"rules":[{"rulePriority":1,"selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countNumber":7,"countUnit":"days"},"action":{"type":"expire"}},{"rulePriority":2,"selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":20},"action":{"type":"expire"}}]}",
+        },
+        "RepositoryName": "quizhub/hosts",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::ECR::Repository",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "Repolibrary0BA89C40": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true,
+        },
+        "ImageTagMutability": "IMMUTABLE",
+        "LifecyclePolicy": {
+          "LifecyclePolicyText": "{"rules":[{"rulePriority":1,"selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countNumber":7,"countUnit":"days"},"action":{"type":"expire"}},{"rulePriority":2,"selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":20},"action":{"type":"expire"}}]}",
+        },
+        "RepositoryName": "quizhub/library",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::ECR::Repository",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "Repoloadgen183C144D": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true,
+        },
+        "ImageTagMutability": "IMMUTABLE",
+        "LifecyclePolicy": {
+          "LifecyclePolicyText": "{"rules":[{"rulePriority":1,"selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countNumber":7,"countUnit":"days"},"action":{"type":"expire"}},{"rulePriority":2,"selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":20},"action":{"type":"expire"}}]}",
+        },
+        "RepositoryName": "quizhub/loadgen",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::ECR::Repository",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "Repomigrate355D2395": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true,
+        },
+        "ImageTagMutability": "IMMUTABLE",
+        "LifecyclePolicy": {
+          "LifecyclePolicyText": "{"rules":[{"rulePriority":1,"selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countNumber":7,"countUnit":"days"},"action":{"type":"expire"}},{"rulePriority":2,"selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":20},"action":{"type":"expire"}}]}",
+        },
+        "RepositoryName": "quizhub/migrate",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::ECR::Repository",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "Repoweb9829CF0E": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true,
+        },
+        "ImageTagMutability": "IMMUTABLE",
+        "LifecyclePolicy": {
+          "LifecyclePolicyText": "{"rules":[{"rulePriority":1,"selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countNumber":7,"countUnit":"days"},"action":{"type":"expire"}},{"rulePriority":2,"selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":20},"action":{"type":"expire"}}]}",
+        },
+        "RepositoryName": "quizhub/web",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::ECR::Repository",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "Results25575328": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256",
+              },
+            },
+          ],
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "ResultsPolicy9F4743DA": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "Results25575328",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Results25575328",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "Results25575328",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+    "ZoneA5DE4B68": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "HostedZoneTags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+        "Name": "quizhub.ludwina.top.",
+      },
+      "Type": "AWS::Route53::HostedZone",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "ghdeploy2F2DE770": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": [
+                    "repo:Miosp@30725330/quizhub@1473746680:environment:aws-dev",
+                    "repo:Miosp@30725330/quizhub@1473746680:environment:aws-demo",
+                  ],
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": {
+                  "Ref": "GithubOidc86785739",
+                },
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "RoleName": "quizhub-gh-deploy",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ghdeployDefaultPolicyF700E6F9": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-deploy-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-deploy-role-066690795187-us-east-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-file-publishing-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-file-publishing-role-066690795187-us-east-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-image-publishing-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-image-publishing-role-066690795187-us-east-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-us-east-1",
+              ],
+            },
+            {
+              "Action": "s3:PutObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "Results25575328",
+                        "Arn",
+                      ],
+                    },
+                    "/*",
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ghdeployDefaultPolicyF700E6F9",
+        "Roles": [
+          {
+            "Ref": "ghdeploy2F2DE770",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ghdestroy0F1B0409": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": [
+                    "repo:Miosp@30725330/quizhub@1473746680:environment:aws-nightly",
+                  ],
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": {
+                  "Ref": "GithubOidc86785739",
+                },
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "RoleName": "quizhub-gh-destroy",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ghdestroyDefaultPolicy63D32037": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-deploy-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-deploy-role-066690795187-us-east-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-file-publishing-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-file-publishing-role-066690795187-us-east-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-image-publishing-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-image-publishing-role-066690795187-us-east-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-us-east-1",
+              ],
+            },
+            {
+              "Action": [
+                "cloudformation:DescribeStacks",
+                "cloudformation:ListStacks",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ghdestroyDefaultPolicy63D32037",
+        "Roles": [
+          {
+            "Ref": "ghdestroy0F1B0409",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ghimagesDefaultPolicyEF915910": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "ecr:BatchCheckLayerAvailability",
+                "ecr:BatchGetImage",
+                "ecr:CompleteLayerUpload",
+                "ecr:DescribeImages",
+                "ecr:GetDownloadUrlForLayer",
+                "ecr:InitiateLayerUpload",
+                "ecr:PutImage",
+                "ecr:UploadLayerPart",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Repogame4B20CBA6",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "RepohostsDE70F0C8",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "Repolibrary0BA89C40",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "Repoloadgen183C144D",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "Repomigrate355D2395",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "Repoweb9829CF0E",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "ecr:GetAuthorizationToken",
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ghimagesDefaultPolicyEF915910",
+        "Roles": [
+          {
+            "Ref": "ghimagesEA38DEB1",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ghimagesEA38DEB1": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": [
+                    "repo:Miosp@30725330/quizhub@1473746680:environment:aws-build",
+                  ],
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": {
+                  "Ref": "GithubOidc86785739",
+                },
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "RoleName": "quizhub-gh-images",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ghpermanentDefaultPolicyD2D614A6": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-deploy-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-deploy-role-066690795187-us-east-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-file-publishing-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-file-publishing-role-066690795187-us-east-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-image-publishing-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-image-publishing-role-066690795187-us-east-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-us-east-1",
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ghpermanentDefaultPolicyD2D614A6",
+        "Roles": [
+          {
+            "Ref": "ghpermanentEE4C9352",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ghpermanentEE4C9352": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": [
+                    "repo:Miosp@30725330/quizhub@1473746680:environment:aws-permanent",
+                  ],
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": {
+                  "Ref": "GithubOidc86785739",
+                },
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "RoleName": "quizhub-gh-permanent",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
