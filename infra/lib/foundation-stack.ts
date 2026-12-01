@@ -136,6 +136,7 @@ export class FoundationStack extends Stack {
       }),
     );
 
+    new CfnOutput(this, 'HostedZoneId', { value: this.zone.hostedZoneId });
     new CfnOutput(this, 'NameServers', { value: Fn.join(',', this.zone.hostedZoneNameServers!) });
     new CfnOutput(this, 'ResultsBucketName', { value: this.resultsBucket.bucketName });
     for (const [name, role] of Object.entries(this.roles)) {

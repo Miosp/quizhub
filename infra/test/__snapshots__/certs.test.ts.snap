@@ -1,0 +1,177 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Certs template snapshot 1`] = `
+{
+  "Outputs": {
+    "OriginCertificateArn": {
+      "Value": {
+        "Ref": "OriginBCF5A9D0",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "OriginBCF5A9D0": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "DomainName": "origin.quizhub.ludwina.top",
+        "DomainValidationOptions": [
+          {
+            "DomainName": "origin.quizhub.ludwina.top",
+            "HostedZoneId": "Z0000000000000000000",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+          {
+            "Key": "Name",
+            "Value": "Certs/Origin",
+          },
+        ],
+        "ValidationMethod": "DNS",
+      },
+      "Type": "AWS::CertificateManager::Certificate",
+      "UpdateReplacePolicy": "Retain",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`CertsEdge template snapshot 1`] = `
+{
+  "Outputs": {
+    "AuthCertificateArn": {
+      "Value": {
+        "Ref": "AuthC256A5EC",
+      },
+    },
+    "PlayCertificateArn": {
+      "Value": {
+        "Ref": "PlayB3BE1A14",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AuthC256A5EC": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "DomainName": "auth.quizhub.ludwina.top",
+        "DomainValidationOptions": [
+          {
+            "DomainName": "auth.quizhub.ludwina.top",
+            "HostedZoneId": "Z0000000000000000000",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+          {
+            "Key": "Name",
+            "Value": "CertsEdge/Auth",
+          },
+        ],
+        "ValidationMethod": "DNS",
+      },
+      "Type": "AWS::CertificateManager::Certificate",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "PlayB3BE1A14": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "DomainName": "play.quizhub.ludwina.top",
+        "DomainValidationOptions": [
+          {
+            "DomainName": "play.quizhub.ludwina.top",
+            "HostedZoneId": "Z0000000000000000000",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+          {
+            "Key": "Name",
+            "Value": "CertsEdge/Play",
+          },
+        ],
+        "ValidationMethod": "DNS",
+      },
+      "Type": "AWS::CertificateManager::Certificate",
+      "UpdateReplacePolicy": "Retain",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;

@@ -3,6 +3,11 @@
 exports[`template snapshot 1`] = `
 {
   "Outputs": {
+    "HostedZoneId": {
+      "Value": {
+        "Ref": "ZoneA5DE4B68",
+      },
+    },
     "NameServers": {
       "Value": {
         "Fn::Join": [

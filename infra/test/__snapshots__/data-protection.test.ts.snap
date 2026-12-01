@@ -1,0 +1,330 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`template snapshot 1`] = `
+{
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "BackupRoleF43CFD90": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "backup.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup",
+              ],
+            ],
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ContinuousPlan9E712602": {
+      "Properties": {
+        "BackupPlan": {
+          "BackupPlanName": "ContinuousPlan",
+          "BackupPlanRule": [
+            {
+              "EnableContinuousBackup": true,
+              "Lifecycle": {
+                "DeleteAfterDays": 7,
+              },
+              "RuleName": "ContinuousPlanRule0",
+              "ScheduleExpression": "cron(0 5 * * ? *)",
+              "TargetBackupVault": {
+                "Fn::GetAtt": [
+                  "Vault23237E5B",
+                  "BackupVaultName",
+                ],
+              },
+            },
+          ],
+        },
+        "BackupPlanTags": {
+          "lifetime": "permanent",
+        },
+      },
+      "Type": "AWS::Backup::BackupPlan",
+    },
+    "ContinuousPlanTagged8B3D0CEC": {
+      "Properties": {
+        "BackupPlanId": {
+          "Fn::GetAtt": [
+            "ContinuousPlan9E712602",
+            "BackupPlanId",
+          ],
+        },
+        "BackupSelection": {
+          "IamRoleArn": {
+            "Fn::GetAtt": [
+              "BackupRoleF43CFD90",
+              "Arn",
+            ],
+          },
+          "ListOfTags": [
+            {
+              "ConditionKey": "backup-continuous",
+              "ConditionType": "STRINGEQUALS",
+              "ConditionValue": "enabled",
+            },
+          ],
+          "SelectionName": "Tagged",
+        },
+      },
+      "Type": "AWS::Backup::BackupSelection",
+    },
+    "DailyPlan5CF1788F": {
+      "Properties": {
+        "BackupPlan": {
+          "BackupPlanName": "DailyPlan",
+          "BackupPlanRule": [
+            {
+              "Lifecycle": {
+                "DeleteAfterDays": 35,
+              },
+              "RuleName": "DailyPlanRule0",
+              "ScheduleExpression": "cron(0 5 * * ? *)",
+              "TargetBackupVault": {
+                "Fn::GetAtt": [
+                  "Vault23237E5B",
+                  "BackupVaultName",
+                ],
+              },
+            },
+          ],
+        },
+        "BackupPlanTags": {
+          "lifetime": "permanent",
+        },
+      },
+      "Type": "AWS::Backup::BackupPlan",
+    },
+    "DailyPlanTagged68C29F6F": {
+      "Properties": {
+        "BackupPlanId": {
+          "Fn::GetAtt": [
+            "DailyPlan5CF1788F",
+            "BackupPlanId",
+          ],
+        },
+        "BackupSelection": {
+          "IamRoleArn": {
+            "Fn::GetAtt": [
+              "BackupRoleF43CFD90",
+              "Arn",
+            ],
+          },
+          "ListOfTags": [
+            {
+              "ConditionKey": "backup",
+              "ConditionType": "STRINGEQUALS",
+              "ConditionValue": "daily",
+            },
+          ],
+          "SelectionName": "Tagged",
+        },
+      },
+      "Type": "AWS::Backup::BackupSelection",
+    },
+    "RestoreRole76935C4A": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "backup.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSBackupServiceRolePolicyForRestores",
+              ],
+            ],
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "RestoreTest": {
+      "Properties": {
+        "RecoveryPointSelection": {
+          "Algorithm": "LATEST_WITHIN_WINDOW",
+          "IncludeVaults": [
+            {
+              "Fn::GetAtt": [
+                "Vault23237E5B",
+                "BackupVaultArn",
+              ],
+            },
+          ],
+          "RecoveryPointTypes": [
+            "SNAPSHOT",
+          ],
+          "SelectionWindowDays": 7,
+        },
+        "RestoreTestingPlanName": "quizhub_monthly",
+        "ScheduleExpression": "cron(0 14 1 * ? *)",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::Backup::RestoreTestingPlan",
+    },
+    "RestoreTestAurora": {
+      "DependsOn": [
+        "RestoreTest",
+      ],
+      "Properties": {
+        "IamRoleArn": {
+          "Fn::GetAtt": [
+            "RestoreRole76935C4A",
+            "Arn",
+          ],
+        },
+        "ProtectedResourceArns": [
+          "*",
+        ],
+        "ProtectedResourceConditions": {
+          "StringEquals": [
+            {
+              "Key": "aws:ResourceTag/backup",
+              "Value": "daily",
+            },
+          ],
+        },
+        "ProtectedResourceType": "Aurora",
+        "RestoreMetadataOverrides": {
+          "dbSubnetGroupName": {
+            "Fn::GetStackOutput": {
+              "OutputName": "PublishOutputRefAuroraSubnetGroup8B8A8EAC",
+              "Region": "eu-central-1",
+              "StackName": "Data",
+            },
+          },
+        },
+        "RestoreTestingPlanName": "quizhub_monthly",
+        "RestoreTestingSelectionName": "Aurora",
+      },
+      "Type": "AWS::Backup::RestoreTestingSelection",
+    },
+    "RestoreTestDynamoDB": {
+      "DependsOn": [
+        "RestoreTest",
+      ],
+      "Properties": {
+        "IamRoleArn": {
+          "Fn::GetAtt": [
+            "RestoreRole76935C4A",
+            "Arn",
+          ],
+        },
+        "ProtectedResourceArns": [
+          "*",
+        ],
+        "ProtectedResourceConditions": {
+          "StringEquals": [
+            {
+              "Key": "aws:ResourceTag/backup",
+              "Value": "daily",
+            },
+          ],
+        },
+        "ProtectedResourceType": "DynamoDB",
+        "RestoreTestingPlanName": "quizhub_monthly",
+        "RestoreTestingSelectionName": "DynamoDB",
+      },
+      "Type": "AWS::Backup::RestoreTestingSelection",
+    },
+    "Vault23237E5B": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "BackupVaultName": "quizhub",
+        "BackupVaultTags": {
+          "lifetime": "permanent",
+        },
+        "LockConfiguration": {
+          "MinRetentionDays": 7,
+        },
+      },
+      "Type": "AWS::Backup::BackupVault",
+      "UpdateReplacePolicy": "Retain",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
