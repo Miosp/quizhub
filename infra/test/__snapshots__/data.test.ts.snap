@@ -226,8 +226,9 @@ exports[`template snapshot 1`] = `
             {
               "Action": [
                 "rds:AddTagsToResource",
-                "rds:CreateDBCluster",
                 "rds:DescribeDBClusters",
+                "rds:EnableInternetAccessGateway",
+                "rds:EnableVpcNetworking",
                 "rds:ModifyDBCluster",
               ],
               "Effect": "Allow",
@@ -269,6 +270,7 @@ exports[`template snapshot 1`] = `
             },
             {
               "Action": [
+                "rds:CreateDBCluster",
                 "rds:CreateDBInstance",
                 "rds:DescribeDBInstances",
               ],

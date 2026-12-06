@@ -13,15 +13,16 @@ cargo test --workspace --locked
 
 ## Build for AWS
 
-Everything is a static musl binary for arm64. Run this on an arm64 host (another one needs QEMU and much longer):
+Everything is a static musl binary for arm64. Images need an arm64 host (another one needs QEMU and much longer):
 
 ```sh
 docker buildx build --platform linux/arm64 --target game -t game .   # also library, hosts, migrate
 ./build-lambdas.sh                                                   # target/lambda/<name>/bootstrap
 ```
 
-On x86-64, `--platform linux/amd64` and `PLATFORM=linux/amd64 ./build-lambdas.sh` check that the build works; the
-output does not run on AWS.
+On other hosts `build-lambdas.sh` cross-compiles with [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild),
+which needs Zig and the Rust standard library for `aarch64-unknown-linux-musl`. On x86-64, `--platform linux/amd64`
+checks that an image builds; the output does not run on AWS.
 
 Images run as user 65532 and listen on port 8080. `DB_CA_FILE` is preset to the Amazon RDS certificate bundle in the
 image. A health check inside the container: `wget -q -O /dev/null http://127.0.0.1:8080/health`.

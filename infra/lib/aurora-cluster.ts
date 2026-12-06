@@ -52,9 +52,16 @@ export class AuroraCluster extends Construct {
       artifactsDir: props.artifactsDir,
       timeout: IS_COMPLETE_TIMEOUT,
     });
+    // RDS authorizes the internet access gateway setting even when the cluster is created without it.
     isComplete.addToRolePolicy(
       new iam.PolicyStatement({
-        actions: ['rds:CreateDBCluster', 'rds:ModifyDBCluster', 'rds:AddTagsToResource', 'rds:DescribeDBClusters'],
+        actions: [
+          'rds:EnableVpcNetworking',
+          'rds:EnableInternetAccessGateway',
+          'rds:ModifyDBCluster',
+          'rds:AddTagsToResource',
+          'rds:DescribeDBClusters',
+        ],
         resources: [clusterArn],
       }),
     );
@@ -82,9 +89,10 @@ export class AuroraCluster extends Construct {
         resources: [defaultGroups.instanceParameters, defaultGroups.options],
       }),
     );
+    // Express configuration creates the writer together with the cluster.
     isComplete.addToRolePolicy(
       new iam.PolicyStatement({
-        actions: ['rds:CreateDBInstance', 'rds:DescribeDBInstances'],
+        actions: ['rds:CreateDBCluster', 'rds:CreateDBInstance', 'rds:DescribeDBInstances'],
         resources: [clusterArn, instancesArn],
       }),
     );

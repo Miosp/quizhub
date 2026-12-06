@@ -68,6 +68,20 @@ describe('Aurora', () => {
     }
   });
 
+  test('may put its cluster and the writer that express configuration creates in the VPC', () => {
+    const statements = Object.values(template.findResources('AWS::IAM::Policy')).flatMap(
+      (policy) => policy.Properties.PolicyDocument.Statement,
+    );
+    const granted = (action: string, resource: RegExp) =>
+      statements.some(
+        (statement: { Action: string | string[]; Resource: unknown }) =>
+          [statement.Action].flat().includes(action) && resource.test(JSON.stringify(statement.Resource)),
+      );
+    expect(granted('rds:EnableVpcNetworking', /cluster:quizhub"/)).toBe(true);
+    expect(granted('rds:EnableInternetAccessGateway', /cluster:quizhub"/)).toBe(true);
+    expect(granted('rds:CreateDBCluster', /db:quizhub-\*/)).toBe(true);
+  });
+
   test('runs in the three data subnets', () => {
     const [group] = Object.values(template.findResources('AWS::RDS::DBSubnetGroup'));
     const subnets = group.Properties.SubnetIds.map((subnet: object) => JSON.stringify(subnet));
