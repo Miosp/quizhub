@@ -13,6 +13,11 @@ export const taskFamily = (environment: string, id: OneOffTaskId) => `quizhub-${
 export const SERVICE_NAMES = ['web', 'game', 'library', 'hosts'] as const;
 export type ServiceName = (typeof SERVICE_NAMES)[number];
 
+/** Services that players use during a game; only these run in two zones and scale up for games. */
+export const PLAY_SERVICE_NAMES = ['web', 'game'] as const satisfies readonly ServiceName[];
+
+export const isPlayService = (name: ServiceName) => (PLAY_SERVICE_NAMES as readonly ServiceName[]).includes(name);
+
 export const LAMBDA_NAMES = [
   'score-round',
   'stats',

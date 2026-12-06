@@ -6,7 +6,7 @@ import * as ecs from 'aws-cdk-lib/aws-ecs';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { EnvironmentSettings } from './environments';
-import { ServiceName } from './names';
+import { ServiceName, isPlayService } from './names';
 import { RuntimeConfig } from './runtime-config';
 
 const TASK_CPU = 512;
@@ -78,6 +78,7 @@ export class FargateService extends Construct {
   constructor(scope: Construct, id: string, props: FargateServiceProps) {
     super(scope, id);
     const { settings, cluster, name, port } = props;
+    const minTasks = isPlayService(name) ? settings.playMinTasks : settings.minTasks;
 
     const taskDefinition = new ecs.FargateTaskDefinition(this, 'Task', {
       family: `quizhub-${settings.name}-${name}`,
@@ -123,7 +124,7 @@ export class FargateService extends Construct {
       serviceName: name,
       cluster,
       taskDefinition,
-      desiredCount: settings.minTasks,
+      desiredCount: minTasks,
       capacityProviderStrategies: [{ capacityProvider: settings.spot ? 'FARGATE_SPOT' : 'FARGATE', weight: 1 }],
       assignPublicIp: true,
       vpcSubnets: { subnets: props.vpc.publicSubnets },
@@ -155,7 +156,7 @@ export class FargateService extends Construct {
       };
     }
 
-    this.scaling = this.service.autoScaleTaskCount({ minCapacity: settings.minTasks, maxCapacity: settings.maxTasks });
+    this.scaling = this.service.autoScaleTaskCount({ minCapacity: minTasks, maxCapacity: settings.maxTasks });
   }
 
   /** Keeps the average CPU utilization at `targetPercent`. */

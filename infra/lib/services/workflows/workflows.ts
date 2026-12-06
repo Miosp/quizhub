@@ -8,7 +8,7 @@ import { Construct } from 'constructs';
 import { EnvironmentSettings } from '../environments';
 import { Functions } from '../functions';
 import { Messaging } from '../messaging';
-import { GAME_LOOP_ID, PUBLISH_TEMPLATE_ID, SERVICE_NAMES } from '../names';
+import { GAME_LOOP_ID, PUBLISH_TEMPLATE_ID, PLAY_SERVICE_NAMES } from '../names';
 import { PermanentResources } from '../permanent-resources';
 import { gameLoopDefinition } from './game-loop';
 import { publishTemplateDefinition } from './publish-template';
@@ -35,8 +35,8 @@ export class Workflows extends Construct {
       eventBusName: messaging.bus.eventBusName,
       scoreRoundArn: functions.scoreRound.functionArn,
       clusterName: cluster.clusterName,
-      serviceNames: SERVICE_NAMES,
-      minTasks: settings.minTasks,
+      serviceNames: PLAY_SERVICE_NAMES,
+      minTasks: settings.playMinTasks,
       gameMinTasks: settings.gameMinTasks,
     }));
     this.allow(this.gameLoop, ['dynamodb:UpdateItem'], [permanent.gameTable.tableArn]);

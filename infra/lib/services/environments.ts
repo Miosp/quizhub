@@ -3,9 +3,12 @@ export type EnvironmentName = (typeof ENVIRONMENT_NAMES)[number];
 
 export interface EnvironmentSettings {
   readonly name: EnvironmentName;
+  /** Minimum of the services that players do not use. */
   readonly minTasks: number;
+  /** Minimum of the services that players use, outside games. */
+  readonly playMinTasks: number;
   readonly maxTasks: number;
-  /** Minimum during a game, set by the game workflow. */
+  /** Minimum of the services that players use during a game, set by the game workflow. */
   readonly gameMinTasks: number;
   readonly spot: boolean;
   /** CloudFront and DNS records, which only one environment at a time can have. */
@@ -20,6 +23,7 @@ export const ENVIRONMENTS: Record<EnvironmentName, EnvironmentSettings> = {
   dev: {
     name: 'dev',
     minTasks: 1,
+    playMinTasks: 2,
     maxTasks: 3,
     gameMinTasks: 2,
     spot: true,
@@ -30,6 +34,7 @@ export const ENVIRONMENTS: Record<EnvironmentName, EnvironmentSettings> = {
   demo: {
     name: 'demo',
     minTasks: 3,
+    playMinTasks: 3,
     maxTasks: 12,
     gameMinTasks: 6,
     spot: false,
@@ -41,6 +46,7 @@ export const ENVIRONMENTS: Record<EnvironmentName, EnvironmentSettings> = {
   integ: {
     name: 'integ',
     minTasks: 1,
+    playMinTasks: 1,
     maxTasks: 2,
     gameMinTasks: 1,
     spot: true,

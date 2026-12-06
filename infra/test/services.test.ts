@@ -3,7 +3,7 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { context as featureFlags } from '../cdk.json';
 import { CONFIG } from '../lib/config';
 import { EnvironmentName } from '../lib/services/environments';
-import { LAMBDA_NAMES, SERVICE_NAMES } from '../lib/services/names';
+import { LAMBDA_NAMES, PLAY_SERVICE_NAMES, SERVICE_NAMES } from '../lib/services/names';
 import { addServicesStack } from '../lib/session-stacks';
 import {
   ALL_DEPLOYED,
@@ -119,20 +119,39 @@ describe('deployment guard', () => {
 
 describe('modes', () => {
   test.each([
-    ['dev', 1, 3, 'FARGATE_SPOT'],
-    ['demo', 3, 12, 'FARGATE'],
-  ] as const)('%s runs %i to %i tasks per service on %s', (env, min, max, capacityProvider) => {
-    const services = resources(TEMPLATES[env], 'AWS::ECS::Service');
-    expect(services.map(({ Properties }) => Properties.ServiceName).sort()).toEqual([...SERVICE_NAMES].sort());
-    for (const { Properties } of services) {
-      expect(Properties.DesiredCount).toBe(min);
-      expect(Properties.CapacityProviderStrategy).toEqual([{ CapacityProvider: capacityProvider, Weight: 1 }]);
-    }
-    const targets = resources(TEMPLATES[env], 'AWS::ApplicationAutoScaling::ScalableTarget');
-    expect(targets).toHaveLength(SERVICE_NAMES.length);
-    for (const { Properties } of targets) {
-      expect(Properties).toMatchObject({ MinCapacity: min, MaxCapacity: max });
-    }
+    ['dev', 2, 1, 3, 'FARGATE_SPOT'],
+    ['demo', 3, 3, 12, 'FARGATE'],
+  ] as const)(
+    '%s runs at least %i tasks of the services players use, %i of the others, up to %i, on %s',
+    (env, playMin, otherMin, max, capacityProvider) => {
+      const minimum = (name: string) => (PLAY_SERVICE_NAMES.includes(name as never) ? playMin : otherMin);
+      const services = resources(TEMPLATES[env], 'AWS::ECS::Service');
+      expect(services.map(({ Properties }) => Properties.ServiceName).sort()).toEqual([...SERVICE_NAMES].sort());
+      for (const { Properties } of services) {
+        expect(Properties.DesiredCount).toBe(minimum(Properties.ServiceName));
+        expect(Properties.CapacityProviderStrategy).toEqual([{ CapacityProvider: capacityProvider, Weight: 1 }]);
+      }
+      const targets = resources(TEMPLATES[env], 'AWS::ApplicationAutoScaling::ScalableTarget');
+      expect(targets).toHaveLength(SERVICE_NAMES.length);
+      for (const { Properties } of targets) {
+        const service = JSON.stringify(Properties.ResourceId).match(/Service(\w+?)Service/)?.[1] ?? '';
+        expect(SERVICE_NAMES).toContain(service);
+        expect(Properties).toMatchObject({ MinCapacity: minimum(service), MaxCapacity: max });
+      }
+    },
+  );
+
+  test('players only use web and game', () => {
+    expect([...PLAY_SERVICE_NAMES].sort()).toEqual(['game', 'web']);
+  });
+
+  test.each(['dev', 'demo'] as const)('the game loop of %s only scales the services players use', (env) => {
+    const [machine] = resources(TEMPLATES[env], 'AWS::StepFunctions::StateMachine').filter(({ Properties }) =>
+      JSON.stringify(Properties.DefinitionString).includes('RaiseMinimum'),
+    );
+    const definition = JSON.stringify(machine.Properties.DefinitionString);
+    expect(definition).toContain('[\\"web\\",\\"game\\"]');
+    expect(definition).not.toMatch(/library|hosts/);
   });
 
   test('only demo pays for 20-second metrics', () => {
