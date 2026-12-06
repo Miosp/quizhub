@@ -60,6 +60,7 @@ export class AuroraCluster extends Construct {
           'rds:EnableInternetAccessGateway',
           'rds:ModifyDBCluster',
           'rds:AddTagsToResource',
+          'rds:RemoveTagsFromResource',
           'rds:DescribeDBClusters',
         ],
         resources: [clusterArn],

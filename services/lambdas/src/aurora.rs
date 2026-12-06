@@ -159,6 +159,7 @@ pub enum Step {
     Broken(String),
     ApplySettings,
     AddTags(Vec<ResourceTag>),
+    RemoveTags(Vec<String>),
     CreateReader { zone: Option<String> },
     Done(ClusterOutputs),
 }
@@ -202,6 +203,21 @@ pub fn next_step(settings: &Settings, observed: &Observed) -> Step {
     }
 }
 
+/// Like `next_step`, but once the cluster is ready, tags that an update dropped from the settings are removed
+/// too. Tags that never were in the settings stay, because RDS and other tools add their own.
+pub fn next_step_of(request: &Request, observed: &Observed) -> Step {
+    let settings = &request.resource_properties;
+    let step = next_step(settings, observed);
+    let (Step::Done(_), Some(old), Some(cluster)) = (&step, &request.old_resource_properties, &observed.cluster) else {
+        return step;
+    };
+    let kept = |key: &str| settings.tags.iter().any(|tag| tag.key == key);
+    let present = |key: &str| cluster.tags.iter().any(|tag| tag.key == key);
+    let dropped: Vec<String> =
+        old.tags.iter().map(|tag| tag.key.clone()).filter(|key| !kept(key) && present(key)).collect();
+    if dropped.is_empty() { step } else { Step::RemoveTags(dropped) }
+}
+
 /// `onEvent`: the cluster keeps its identifier, and deleting the resource keeps the cluster. Settings that
 /// would need a new cluster are refused, because the free plan has no room for a second one.
 pub fn on_event(request: &Request) -> anyhow::Result<EventResponse> {
@@ -225,7 +241,7 @@ pub async fn is_complete(client: &aws_sdk_rds::Client, request: Request) -> anyh
         return Ok(CompletionResponse { is_complete: true, data: None });
     }
     let settings = &request.resource_properties;
-    let step = next_step(settings, &observe(client, &settings.cluster_identifier).await?);
+    let step = next_step_of(&request, &observe(client, &settings.cluster_identifier).await?);
     tracing::info!(cluster = settings.cluster_identifier, ?step, "next step");
     match step {
         Step::Done(outputs) => return Ok(CompletionResponse { is_complete: true, data: Some(outputs) }),
@@ -234,6 +250,7 @@ pub async fn is_complete(client: &aws_sdk_rds::Client, request: Request) -> anyh
         Step::CreateCluster => create_cluster(client, settings).await?,
         Step::ApplySettings => apply_settings(client, settings).await?,
         Step::AddTags(tags) => add_tags(client, settings, tags).await?,
+        Step::RemoveTags(keys) => remove_tags(client, settings, keys).await?,
         Step::CreateReader { zone } => create_reader(client, settings, zone).await?,
     }
     Ok(CompletionResponse::waiting())
@@ -344,8 +361,8 @@ async fn apply_settings(client: &aws_sdk_rds::Client, settings: &Settings) -> an
     }
 }
 
-async fn add_tags(client: &aws_sdk_rds::Client, settings: &Settings, tags: Vec<ResourceTag>) -> anyhow::Result<()> {
-    let arn = client
+async fn cluster_arn(client: &aws_sdk_rds::Client, settings: &Settings) -> anyhow::Result<String> {
+    client
         .describe_db_clusters()
         .db_cluster_identifier(&settings.cluster_identifier)
         .send()
@@ -353,9 +370,19 @@ async fn add_tags(client: &aws_sdk_rds::Client, settings: &Settings, tags: Vec<R
         .db_clusters()
         .first()
         .and_then(|cluster| cluster.db_cluster_arn().map(String::from))
-        .context("the cluster has no ARN")?;
+        .context("the cluster has no ARN")
+}
+
+async fn add_tags(client: &aws_sdk_rds::Client, settings: &Settings, tags: Vec<ResourceTag>) -> anyhow::Result<()> {
+    let arn = cluster_arn(client, settings).await?;
     let tags = tags.into_iter().map(|tag| Tag::builder().key(tag.key).value(tag.value).build());
     client.add_tags_to_resource().resource_name(arn).set_tags(Some(tags.collect())).send().await?;
+    Ok(())
+}
+
+async fn remove_tags(client: &aws_sdk_rds::Client, settings: &Settings, keys: Vec<String>) -> anyhow::Result<()> {
+    let arn = cluster_arn(client, settings).await?;
+    client.remove_tags_from_resource().resource_name(arn).set_tag_keys(Some(keys)).send().await?;
     Ok(())
 }
 
@@ -498,6 +525,39 @@ mod tests {
         wanted.tags.push(ResourceTag { key: "backup-continuous".into(), value: "enabled".into() });
         let step = next_step(&wanted, &ready());
         assert_eq!(step, Step::AddTags(vec![ResourceTag { key: "backup-continuous".into(), value: "enabled".into() }]));
+    }
+
+    #[test]
+    fn tags_that_an_update_dropped_are_removed_once_the_cluster_is_ready() {
+        let continuous = ResourceTag { key: "backup-continuous".into(), value: "enabled".into() };
+        let mut old = settings();
+        old.tags.push(continuous.clone());
+        let update = Request {
+            request_type: RequestType::Update,
+            resource_properties: settings(),
+            old_resource_properties: Some(old),
+        };
+        let tagged = with_cluster(|cluster| cluster.tags.push(continuous.clone()));
+        assert_eq!(next_step_of(&update, &tagged), Step::RemoveTags(vec!["backup-continuous".into()]));
+        assert_eq!(next_step_of(&update, &ready()), Step::Done(outputs()));
+
+        let busy = with_cluster(|cluster| {
+            cluster.tags.push(continuous.clone());
+            cluster.status = "modifying".into();
+        });
+        assert_eq!(next_step_of(&update, &busy), Step::Wait("cluster is modifying".into()));
+    }
+
+    #[test]
+    fn tags_the_settings_never_had_stay() {
+        let create = Request {
+            request_type: RequestType::Create,
+            resource_properties: settings(),
+            old_resource_properties: None,
+        };
+        let foreign =
+            with_cluster(|cluster| cluster.tags.push(ResourceTag { key: "owner".into(), value: "rds".into() }));
+        assert_eq!(next_step_of(&create, &foreign), Step::Done(outputs()));
     }
 
     #[test]

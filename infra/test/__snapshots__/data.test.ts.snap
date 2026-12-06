@@ -230,6 +230,7 @@ exports[`template snapshot 1`] = `
                 "rds:EnableInternetAccessGateway",
                 "rds:EnableVpcNetworking",
                 "rds:ModifyDBCluster",
+                "rds:RemoveTagsFromResource",
               ],
               "Effect": "Allow",
               "Resource": "arn:aws:rds:eu-central-1:066690795187:cluster:quizhub",

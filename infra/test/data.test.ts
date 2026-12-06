@@ -68,21 +68,27 @@ describe('Aurora', () => {
     }
   });
 
-  test('may put its cluster and the writer that express configuration creates in the VPC', () => {
-    const statements = Object.values(template.findResources('AWS::IAM::Policy'))
+  /** Whether the role that drives the cluster may do `action` on a resource that matches `resource`. */
+  const isCompleteMay = (action: string, resource: RegExp) =>
+    Object.values(template.findResources('AWS::IAM::Policy'))
       .filter((policy) => JSON.stringify(policy.Properties.Roles).includes('AuroraIsCompleteRole'))
-      .flatMap((policy) => policy.Properties.PolicyDocument.Statement);
-    const granted = (action: string, resource: RegExp) =>
-      statements.some(
+      .flatMap((policy) => policy.Properties.PolicyDocument.Statement)
+      .some(
         (statement: { Effect: string; Action: string | string[]; Resource: unknown }) =>
           statement.Effect === 'Allow' &&
           [statement.Action].flat().includes(action) &&
           [statement.Resource].flat().some((arn) => resource.test(JSON.stringify(arn))),
       );
-    expect(granted('rds:EnableVpcNetworking', /cluster:quizhub"/)).toBe(true);
-    expect(granted('rds:EnableInternetAccessGateway', /cluster:quizhub"/)).toBe(true);
-    expect(granted('rds:CreateDBCluster', /cluster:quizhub"/)).toBe(true);
-    expect(granted('rds:CreateDBCluster', /db:quizhub-\*/)).toBe(true);
+
+  test('may put its cluster and the writer that express configuration creates in the VPC', () => {
+    expect(isCompleteMay('rds:EnableVpcNetworking', /cluster:quizhub"/)).toBe(true);
+    expect(isCompleteMay('rds:EnableInternetAccessGateway', /cluster:quizhub"/)).toBe(true);
+    expect(isCompleteMay('rds:CreateDBCluster', /cluster:quizhub"/)).toBe(true);
+    expect(isCompleteMay('rds:CreateDBCluster', /db:quizhub-\*/)).toBe(true);
+  });
+
+  test('may remove the tags that its settings no longer have', () => {
+    expect(isCompleteMay('rds:RemoveTagsFromResource', /cluster:quizhub"/)).toBe(true);
   });
 
   test('runs in the three data subnets', () => {
