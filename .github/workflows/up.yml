@@ -1,0 +1,63 @@
+name: up
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment
+        type: choice
+        options: [dev, demo]
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: aws-session
+  cancel-in-progress: false
+
+jobs:
+  images:
+    uses: ./.github/workflows/images.yml
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 55
+    environment: aws-${{ inputs.env }}
+    env:
+      AWS_REGION: eu-central-1
+      ENVIRONMENT: ${{ inputs.env }}
+      IMAGE_TAG: ${{ github.sha }}
+      MIN_ACU: ${{ inputs.env == 'demo' && '0.5' || '0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+        working-directory: infra
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: lambda-${{ github.sha }}
+          path: services/target/lambda
+      # Artifacts lose the executable bit.
+      - run: chmod +x services/target/lambda/*/bootstrap
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        with:
+          role-to-assume: arn:aws:iam::066690795187:role/quizhub-gh-deploy
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Refuse during a game or next to another environment
+        run: .github/scripts/guard-up.sh
+      - name: Deploy
+        working-directory: infra
+        run: npx cdk deploy "Services-$ENVIRONMENT" --exclusively --require-approval never -c "env=$ENVIRONMENT" -c "imageTag=$IMAGE_TAG"
+      - name: Set the minimum database capacity
+        run: .github/scripts/aurora-min-capacity.sh "$MIN_ACU"
+      - name: Migrate the databases
+        run: .github/scripts/run-task.sh Migrate 600
+      - name: Smoke test
+        run: .github/scripts/run-task.sh Loadgen 600

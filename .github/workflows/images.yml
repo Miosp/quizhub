@@ -1,0 +1,68 @@
+name: images
+
+on:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: images-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-central-1
+  REGISTRY: 066690795187.dkr.ecr.eu-central-1.amazonaws.com
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  services:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    environment: aws-build
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        with:
+          role-to-assume: arn:aws:iam::066690795187:role/quizhub-gh-images
+          aws-region: ${{ env.AWS_REGION }}
+      - run: aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+      # All targets share one build stage, so only the first build compiles.
+      - run: services/build-lambdas.sh
+      - run: |
+          for name in game library hosts migrate; do
+            .github/scripts/push-image.sh "$name" services "$name"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lambda-${{ github.sha }}
+          path: services/target/lambda
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  web-and-loadgen:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    environment: aws-build
+    strategy:
+      matrix:
+        include:
+          - name: web
+            context: web
+          - name: loadgen
+            context: load
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        with:
+          role-to-assume: arn:aws:iam::066690795187:role/quizhub-gh-images
+          aws-region: ${{ env.AWS_REGION }}
+      - run: aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+      - env:
+          NAME: ${{ matrix.name }}
+          CONTEXT: ${{ matrix.context }}
+        run: .github/scripts/push-image.sh "$NAME" "$CONTEXT"

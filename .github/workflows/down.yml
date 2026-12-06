@@ -1,0 +1,48 @@
+name: down
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment
+        type: choice
+        options: [dev, demo, integ]
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+# Separate from aws-session, so a deployment waiting for approval cannot hold teardown back.
+concurrency:
+  group: aws-destroy
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 55
+    environment: aws-nightly
+    env:
+      AWS_REGION: eu-central-1
+      ENVIRONMENT: ${{ inputs.env }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+        working-directory: infra
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        with:
+          role-to-assume: arn:aws:iam::066690795187:role/quizhub-gh-destroy
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Let the database pause again
+        if: ${{ !cancelled() }}
+        run: .github/scripts/aurora-min-capacity.sh 0
+      - name: Destroy
+        if: ${{ !cancelled() }}
+        working-directory: infra
+        run: ../.github/scripts/destroy-session.sh "$ENVIRONMENT"

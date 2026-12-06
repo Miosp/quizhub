@@ -1,0 +1,47 @@
+name: permanent
+
+on:
+  workflow_dispatch:
+    inputs:
+      stack:
+        description: Permanent stack (Foundation is deployed by hand)
+        type: choice
+        options: [Network, Certs, CertsEdge, Data, Identity, DataProtection]
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: aws-permanent
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 55
+    environment: aws-permanent
+    env:
+      AWS_REGION: eu-central-1
+      STACK: ${{ inputs.stack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+        working-directory: infra
+      - name: Build the Lambda binaries
+        if: ${{ inputs.stack == 'DataProtection' }}
+        run: services/build-lambdas.sh
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        with:
+          role-to-assume: arn:aws:iam::066690795187:role/quizhub-gh-permanent
+          aws-region: ${{ env.AWS_REGION }}
+      - run: npx cdk diff "$STACK" --exclusively
+        working-directory: infra
+      - run: npx cdk deploy "$STACK" --exclusively --require-approval never
+        working-directory: infra
