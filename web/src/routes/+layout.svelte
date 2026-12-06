@@ -39,6 +39,7 @@
 				</form>
 			{:else}
 				<a class="plain" href="/auth/login?returnTo={returnTo}" data-sveltekit-reload>Sign in</a>
+				<a class="plain" href="/auth/signup?returnTo={returnTo}" data-sveltekit-reload>Create account</a>
 			{/if}
 		</div>
 		<svg class="scale" viewBox="0 0 40 2" preserveAspectRatio="none" aria-hidden="true">

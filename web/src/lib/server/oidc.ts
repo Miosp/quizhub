@@ -9,6 +9,8 @@ const TOKEN_TIMEOUT_MS = 5000;
 const JWKS_TIMEOUT_MS = 5000;
 const CLOCK_TOLERANCE_SECONDS = 5;
 const ADMIN_GROUP = 'admin';
+/** Cognito's managed sign-up page; it takes the parameters of the authorize endpoint. */
+const SIGN_UP_PATH = '/signup';
 
 export interface Tokens {
 	accessToken: string;
@@ -51,8 +53,16 @@ export class OidcClient {
 		return { state: randomToken(), nonce: randomToken(), verifier: randomToken() };
 	}
 
-	authorizationUrl({ state, nonce, verifier }: LoginAttempt): string {
-		const url = new URL(this.#config.authorizeUrl);
+	authorizationUrl(attempt: LoginAttempt): string {
+		return this.#withAttempt(new URL(this.#config.authorizeUrl), attempt);
+	}
+
+	/** The issuer's sign-up page, which ends in the same callback as signing in. */
+	signUpUrl(attempt: LoginAttempt): string {
+		return this.#withAttempt(new URL(SIGN_UP_PATH, this.#config.authorizeUrl), attempt);
+	}
+
+	#withAttempt(url: URL, { state, nonce, verifier }: LoginAttempt): string {
 		const parameters = {
 			response_type: 'code',
 			client_id: this.#config.clientId,

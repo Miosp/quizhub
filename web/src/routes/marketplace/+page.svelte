@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Waking from '#lib/components/Waking.svelte';
+	import Deferred from '#lib/components/Deferred.svelte';
 	import { count, formatPercent } from '#lib/format.ts';
 
 	let { data } = $props();
@@ -18,28 +18,28 @@
 		</form>
 	</div>
 
-	{#if data.templates.state === 'waking'}
-		<Waking />
-	{:else}
-		<ul class="plain ledger">
-			{#each data.templates.data as template (template.id)}
-				<li class="stack">
-					<h2><a href="/marketplace/{template.id}">{template.title}</a></h2>
-					<p>{template.description}</p>
-					<p class="muted small numeric">
-						{count(template.questionCount, 'question')}, by {template.authorName}, copied {count(template.copyCount, 'time')},
-						played {count(template.timesPlayed, 'time')}{#if template.correctRate !== null}, {formatPercent(
-								template.correctRate
-							)} answered correctly{/if}{#if template.averageStars !== null}, rated {template.averageStars.toFixed(1)} of 5{/if}
-					</p>
-				</li>
-			{:else}
-				<li>
-					{#if data.search}No template matches "{data.search}". <a href="/marketplace">Show all</a>{:else}No templates yet.{/if}
-				</li>
-			{/each}
-		</ul>
-	{/if}
+	<Deferred data={data.templates}>
+		{#snippet children(templates)}
+			<ul class="plain ledger">
+				{#each templates as template (template.id)}
+					<li class="stack">
+						<h2><a href="/marketplace/{template.id}">{template.title}</a></h2>
+						<p>{template.description}</p>
+						<p class="muted small numeric">
+							{count(template.questionCount, 'question')}, by {template.authorName}, copied {count(template.copyCount, 'time')},
+							played {count(template.timesPlayed, 'time')}{#if template.correctRate !== null}, {formatPercent(
+									template.correctRate
+								)} answered correctly{/if}{#if template.averageStars !== null}, rated {template.averageStars.toFixed(1)} of 5{/if}
+						</p>
+					</li>
+				{:else}
+					<li>
+						{#if data.search}No template matches "{data.search}". <a href="/marketplace">Show all</a>{:else}No templates yet.{/if}
+					</li>
+				{/each}
+			</ul>
+		{/snippet}
+	</Deferred>
 </div>
 
 <style>

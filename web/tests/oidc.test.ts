@@ -50,6 +50,15 @@ describe('authorization request', () => {
 		expect(url.href).not.toContain(attempt.verifier);
 	});
 
+	it('can start on the sign-up page of the same issuer, with the same parameters', () => {
+		const attempt = client.newAttempt();
+		const signUp = new URL(client.signUpUrl(attempt));
+		const signIn = new URL(client.authorizationUrl(attempt));
+		expect(signUp.origin + signUp.pathname).toBe('https://auth.test/signup');
+		expect(Object.fromEntries(signUp.searchParams)).toEqual(Object.fromEntries(signIn.searchParams));
+		expect(signUp.href).not.toContain(attempt.verifier);
+	});
+
 	it('is different every time', () => {
 		const [first, second] = [client.newAttempt(), client.newAttempt()];
 		expect(new Set([...Object.values(first), ...Object.values(second)]).size).toBe(6);

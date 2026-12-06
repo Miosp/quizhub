@@ -1,5 +1,5 @@
 import { error, fail, isHttpError, isRedirect } from '@sveltejs/kit';
-import type { Loaded } from '#lib/types.ts';
+import type { Deferred, Loaded } from '#lib/types.ts';
 import type { Session } from './session';
 import { ServiceError } from './services/client';
 
@@ -24,6 +24,8 @@ const UNKNOWN_REPEATABLE = 'The service did not answer in time, so it is unclear
 export const NO_SUCH_PIN = 'There is no game with this PIN.';
 const UNAVAILABLE = 'The service is starting up. Try again in a few seconds.';
 const INTERNAL = 'Something went wrong on our side. Try again.';
+/** Long enough for a read from a running database, short enough to feel immediate. */
+const DEFER_AFTER_MS = 500;
 
 interface Wording {
 	notFound?: string;
@@ -55,6 +57,22 @@ export async function loaded<T>(request: Promise<T>, wording?: Wording): Promise
 		const failure = asServiceError(cause);
 		if (failure.isUnavailable) return { state: 'waking' };
 		error(failure.status, userMessage(failure, wording));
+	}
+}
+
+/**
+ * Like `loaded`, but a slow read, usually one waiting for the database to resume, does not hold up the page: the page
+ * shows at once and the data follows in the same response. Data that arrives in time is part of the page, so that the
+ * page works without scripts and a failure still becomes an error page with its status.
+ */
+export async function deferred<T>(request: Promise<T>, wording?: Wording, waitMs = DEFER_AFTER_MS): Promise<Deferred<T>> {
+	const later = loaded(request, wording);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const slow = new Promise<null>((resolve) => (timer = setTimeout(resolve, waitMs, null)));
+	try {
+		return (await Promise.race([later, slow])) ?? { state: 'loading', later };
+	} finally {
+		clearTimeout(timer);
 	}
 }
 

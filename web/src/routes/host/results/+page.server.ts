@@ -1,6 +1,6 @@
 import { app } from '#lib/server/app.ts';
-import { loaded, requireSession } from '#lib/server/responses.ts';
+import { deferred, requireSession } from '#lib/server/responses.ts';
 
 export async function load({ locals }) {
-	return { results: await loaded(app.library.results(requireSession(locals).accessToken)) };
+	return { results: await deferred(app.library.results(requireSession(locals).accessToken)) };
 }

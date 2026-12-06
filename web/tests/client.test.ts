@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnswerSubmission } from '#lib/answer.svelte.ts';
 import { ServerClock } from '#lib/clock.ts';
-import { nextDelay } from '#lib/poller.svelte.ts';
+import { GamePoller, nextDelay } from '#lib/poller.svelte.ts';
 import { readFlags, setFlag } from '#lib/flags.ts';
 import { forgetSubmissionId, submissionIdFor } from '#lib/submission-id.ts';
+import type { GameView } from '#lib/types.ts';
 import { randomUuid } from '#lib/uuid.ts';
 
 afterEach(() => {
@@ -113,4 +114,73 @@ it('backs off with jitter while polling fails', () => {
 	expect(nextDelay(1000, 10, () => 0.5)).toBe(8000);
 	expect(nextDelay(1000, 0, () => 0)).toBe(800);
 	expect(nextDelay(1000, 0, () => 1)).toBeCloseTo(1200);
+});
+
+describe('countdown', () => {
+	const NEVER_MS = 3_600_000;
+	const view = (phase: GameView['phase'], phaseEndsAt: number, serverTime: number): { game: GameView } => ({
+		game: { id: 'g', title: 't', phase, playerCount: 1, maxPlayers: 10, questionIndex: 0, questionCount: 2, phaseEndsAt, serverTime, question: null }
+	});
+
+	/** A browser whose clock, frames and responses the test moves by hand. */
+	function browser(replies: { roundTripMs: number; state: { game: GameView } }[]) {
+		let local = 0;
+		let frames: FrameRequestCallback[] = [];
+		const listeners = { addEventListener: () => undefined, removeEventListener: () => undefined };
+		vi.stubGlobal('document', { visibilityState: 'visible', ...listeners });
+		vi.stubGlobal('window', listeners);
+		vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+		vi.stubGlobal('cancelAnimationFrame', () => (frames = []));
+		vi.spyOn(performance, 'now').mockImplementation(() => local);
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				const { roundTripMs, state } = replies.shift()!;
+				local += roundTripMs;
+				return Response.json(state);
+			})
+		);
+		return {
+			passMs(ms: number) {
+				local += ms;
+				const due = frames;
+				frames = [];
+				for (const frame of due) frame(local);
+			},
+			settled: () => new Promise((resolve) => setTimeout(resolve, 0))
+		};
+	}
+
+	it('moves every frame and never back up when a better clock sample arrives', async () => {
+		// The first response is slow and puts the server clock 1000 ms ahead; the second, faster one says 700 ms.
+		const env = browser([
+			{ roundTripMs: 400, state: view('open', 11_000, 1200) },
+			{ roundTripMs: 100, state: view('open', 11_000, 2150) },
+			{ roundTripMs: 100, state: view('closed', 16_000, 3000) }
+		]);
+		const poller = new GamePoller('/api', view('lobby', 0, 0), () => NEVER_MS);
+		const stop = poller.start();
+		await env.settled();
+		expect(poller.remainingMs).toBe(9600);
+
+		env.passMs(16);
+		expect(poller.remainingMs).toBe(9584);
+		env.passMs(1000);
+		const before = poller.remainingMs!;
+
+		poller.refresh();
+		await env.settled();
+		expect(poller.remainingMs).toBeLessThanOrEqual(before);
+		for (let frame = 0; frame < 30; frame++) {
+			const last = poller.remainingMs!;
+			env.passMs(16);
+			expect(poller.remainingMs).toBeLessThanOrEqual(last);
+		}
+		expect(poller.remainingMs).toBeLessThan(before);
+
+		poller.refresh();
+		await env.settled();
+		expect(poller.remainingMs).toBeGreaterThan(before);
+		stop();
+	});
 });

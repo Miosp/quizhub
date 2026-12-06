@@ -1,11 +1,11 @@
 import { redirect } from '@sveltejs/kit';
 import { app } from '#lib/server/app.ts';
-import { actionFailure, formText, loaded, requireSession } from '#lib/server/responses.ts';
+import { actionFailure, deferred, formText, requireSession } from '#lib/server/responses.ts';
 
 export async function load({ locals, cookies }) {
 	const { accessToken } = requireSession(locals);
-	const [quizzes, plan] = await Promise.all([loaded(app.library.quizzes(accessToken)), loaded(app.hosts.plan(accessToken))]);
-	return { quizzes, plan, lastGame: app.cookies(cookies).lastGame };
+	const overview = await deferred(Promise.all([app.library.quizzes(accessToken), app.hosts.plan(accessToken)]));
+	return { overview, lastGame: app.cookies(cookies).lastGame };
 }
 
 export const actions = {

@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { app } from '#lib/server/app.ts';
 import { loginUrl } from '#lib/server/redirects.ts';
-import { actionFailure, formText, loaded } from '#lib/server/responses.ts';
+import { actionFailure, deferred, formText } from '#lib/server/responses.ts';
 import type { Session } from '#lib/server/session.ts';
 
 function signedIn(locals: App.Locals, templateId: string): Session {
@@ -10,7 +10,7 @@ function signedIn(locals: App.Locals, templateId: string): Session {
 }
 
 export async function load({ params }) {
-	return { template: await loaded(app.library.template(params.id), { notFound: 'There is no such template.' }) };
+	return { template: await deferred(app.library.template(params.id), { notFound: 'There is no such template.' }) };
 }
 
 export const actions = {

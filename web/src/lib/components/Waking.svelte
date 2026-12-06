@@ -4,6 +4,9 @@
 	const RETRY_MS = 2500;
 	const GIVE_UP_AFTER_MS = 32_000;
 
+	/** Loads the data again and settles when it has arrived or failed. */
+	let { reload = refreshAll }: { reload?: () => Promise<unknown> } = $props();
+
 	let gaveUp = $state(false);
 	let round = $state(0);
 
@@ -14,7 +17,7 @@
 		let stopped = false;
 		const deadline = Date.now() + GIVE_UP_AFTER_MS;
 		const retry = async () => {
-			await refreshAll().catch(() => undefined);
+			await reload().catch(() => undefined);
 			if (stopped) return;
 			if (Date.now() > deadline) gaveUp = true;
 			else timer = setTimeout(retry, RETRY_MS);

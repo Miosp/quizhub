@@ -7,7 +7,6 @@ const MAX_BACKOFF_MS = 8000;
 const JITTER = 0.2;
 /** A single lost request on a weak network is not worth a message. */
 const FAILURES_BEFORE_NOTICE = 2;
-const TICK_MS = 100;
 
 export type PollEnd = 'gone' | 'signed-out';
 
@@ -30,7 +29,7 @@ export class GamePoller<T extends { game: GameView }> {
 	readonly #interval: (state: T) => number;
 	readonly #clock = new ServerClock();
 	#timer: ReturnType<typeof setTimeout> | undefined;
-	#ticker: ReturnType<typeof setInterval> | undefined;
+	#frame = 0;
 	#running = false;
 	#busy = false;
 	#again = false;
@@ -54,12 +53,17 @@ export class GamePoller<T extends { game: GameView }> {
 		};
 		document.addEventListener('visibilitychange', wake);
 		window.addEventListener('online', wake);
-		this.#ticker = setInterval(() => this.#tick(), TICK_MS);
+		// Every frame, so that the countdown moves smoothly instead of in steps.
+		const frame = () => {
+			this.#tick();
+			this.#frame = requestAnimationFrame(frame);
+		};
+		this.#frame = requestAnimationFrame(frame);
 		this.refresh();
 		return () => {
 			this.#running = false;
 			clearTimeout(this.#timer);
-			clearInterval(this.#ticker);
+			cancelAnimationFrame(this.#frame);
 			document.removeEventListener('visibilitychange', wake);
 			window.removeEventListener('online', wake);
 		};
@@ -122,8 +126,11 @@ export class GamePoller<T extends { game: GameView }> {
 		if (key !== this.#phaseKey) {
 			this.#phaseKey = key;
 			this.phaseMs = 0;
+			this.remainingMs = null;
 		}
-		this.remainingMs = timed ? this.#clock.remaining(phaseEndsAt) : null;
+		const remaining = timed ? this.#clock.remaining(phaseEndsAt) : null;
+		// A better estimate of the server clock must not move the countdown back up.
+		this.remainingMs = remaining === null || this.remainingMs === null ? remaining : Math.min(this.remainingMs, remaining);
 		if (this.remainingMs === null) return;
 		this.phaseMs = Math.max(this.phaseMs, this.remainingMs);
 		if (this.remainingMs === 0 && this.#expiredKey !== key) {

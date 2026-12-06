@@ -130,3 +130,6 @@ export interface Plan {
 
 /** Result of a read that may hit a paused database. */
 export type Loaded<T> = { state: 'ready'; data: T } | { state: 'waking' };
+
+/** Result of a read that was too slow to wait for; the page shows without it and the data follows. */
+export type Deferred<T> = Loaded<T> | { state: 'loading'; later: Promise<Loaded<T>> };

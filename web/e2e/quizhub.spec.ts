@@ -208,6 +208,15 @@ test('admin pages are closed to hosts, and their panels fail on their own', asyn
 	await expect(admin.getByText('This panel could not be loaded')).toHaveCount(0);
 });
 
+test('new users start on the sign-up page and return signed in', async ({ page }) => {
+	await page.goto('/marketplace');
+	await page.getByRole('link', { name: 'Create account' }).click();
+	await expect(page).toHaveURL(/\/signup\?/);
+	await page.getByRole('link', { name: 'Sign in as host' }).click();
+	await expect(page).toHaveURL(/localhost:\d+\/marketplace$/);
+	await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+});
+
 test('sign-in and sign-out cannot be forged', async ({ page, request }) => {
 	for (const path of ['/auth/callback', '/auth/callback?code=x&state=y']) expect((await page.goto(path))?.status()).toBe(400);
 	await page.goto('/auth/login?returnTo=//evil.example');

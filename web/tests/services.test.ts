@@ -2,11 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseCommand } from '#lib/server/game-command.ts';
 import { parseTaskMetadata } from '#lib/server/identity.ts';
 import { parseQuestions } from '#lib/server/questions.ts';
-import { actionFailure, apiFailure, loaded, userMessage } from '#lib/server/responses.ts';
+import { actionFailure, apiFailure, deferred, loaded, userMessage } from '#lib/server/responses.ts';
 import { retryUnavailable } from '#lib/server/retry.ts';
 import { ServiceError, call } from '#lib/server/services/client.ts';
 import { GameService } from '#lib/server/services/game.ts';
 import { LibraryService } from '#lib/server/services/library.ts';
+import type { Deferred } from '#lib/types.ts';
 
 const BASE = 'http://service';
 const ID = '33333333-3333-4333-8333-333333333333';
@@ -157,6 +158,42 @@ describe('responses', () => {
 		expect(await loaded(failing(503))).toEqual({ state: 'waking' });
 		expect(await loaded(Promise.resolve(1))).toEqual({ state: 'ready', data: 1 });
 		await expect(loaded(failing(404, 'not_found'))).rejects.toMatchObject({ status: 404 });
+	});
+
+	it('include quick data in the page, and quick failures as error pages', async () => {
+		expect(await deferred(Promise.resolve(1))).toEqual({ state: 'ready', data: 1 });
+		expect(await deferred(failing(503))).toEqual({ state: 'waking' });
+		await expect(deferred(failing(404, 'not_found'), { notFound: 'No such template.' })).rejects.toMatchObject({
+			status: 404,
+			body: { message: 'No such template.' }
+		});
+	});
+
+	it('let the page show without slow data, which follows', async () => {
+		const WAIT_MS = 10;
+		const slowRead = () => {
+			const read = Promise.withResolvers<number>();
+			return { read, page: deferred(read.promise, { notFound: 'No such template.' }, WAIT_MS) };
+		};
+		const later = (result: Deferred<number>) => {
+			if (result.state !== 'loading') throw new Error(`expected loading, got ${result.state}`);
+			return result.later;
+		};
+
+		const arriving = slowRead();
+		const arrived = later(await arriving.page);
+		arriving.read.resolve(1);
+		expect(await arrived).toEqual({ state: 'ready', data: 1 });
+
+		const unavailable = slowRead();
+		const waking = later(await unavailable.page);
+		unavailable.read.reject(new ServiceError(503, 'unreachable', 'a service did not respond in time'));
+		expect(await waking).toEqual({ state: 'waking' });
+
+		const failing = slowRead();
+		const failed = later(await failing.page);
+		failing.read.reject(new ServiceError(404, 'not_found', 'not found'));
+		await expect(failed).rejects.toMatchObject({ status: 404, body: { message: 'No such template.' } });
 	});
 
 	it('do not hide programming errors', async () => {

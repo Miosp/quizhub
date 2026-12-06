@@ -121,6 +121,7 @@ createServer(async (request, response) => {
 		case '/.well-known/jwks.json':
 			return reply(response, 200, jwks);
 		case '/oauth2/authorize':
+		case '/signup':
 			return authorize(url, response);
 		case '/oauth2/token':
 			return token(request, response);
