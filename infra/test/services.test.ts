@@ -154,6 +154,33 @@ describe('modes', () => {
     expect(definition).not.toMatch(/library|hosts/);
   });
 
+  test.each([
+    ['dev', 2, 2],
+    ['demo', 6, 3],
+  ] as const)('the game loop of %s raises the services players use to %i and returns them to %i', (env, raised, restored) => {
+    const [machine] = resources(TEMPLATES[env], 'AWS::StepFunctions::StateMachine').filter(({ Properties }) =>
+      JSON.stringify(Properties.DefinitionString).includes('RaiseMinimum'),
+    );
+    // Tokens such as the cluster name become placeholders, which leaves the definition valid JSON.
+    const parts: unknown[] = machine.Properties.DefinitionString['Fn::Join'][1];
+    const definition = JSON.parse(parts.map((part) => (typeof part === 'string' ? part : 'TOKEN')).join(''));
+    const minimumOf = (state: string): number | undefined => {
+      const find = (node: unknown): number | undefined => {
+        if (!node || typeof node !== 'object') return undefined;
+        const states = (node as { States?: Record<string, { Arguments?: { MinCapacity?: number } }> }).States;
+        if (states?.[state]) return states[state].Arguments?.MinCapacity;
+        for (const child of Object.values(node)) {
+          const found = find(child);
+          if (found !== undefined) return found;
+        }
+        return undefined;
+      };
+      return find(definition);
+    };
+    expect(minimumOf('RaiseMinimum')).toBe(raised);
+    expect(minimumOf('RestoreMinimum')).toBe(restored);
+  });
+
   test('only demo pays for 20-second metrics', () => {
     const resolutions = (env: EnvironmentName) =>
       resources(TEMPLATES[env], 'AWS::ECS::Service').map(
