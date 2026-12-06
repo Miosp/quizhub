@@ -5,30 +5,31 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as rds from 'aws-cdk-lib/aws-rds';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
-import { AURORA_POINT_IN_TIME_RETENTION_DAYS, BACKUP_CONTINUOUS_TAG, BACKUP_DAILY_TAG } from './backup-settings';
-import { ProjectConfig } from './config';
+import { AURORA_POINT_IN_TIME_RETENTION_DAYS, BACKUP_DAILY_TAG } from './backup-settings';
+import { AuroraCluster } from './aurora-cluster';
+import { PROJECT_TAG, ProjectConfig } from './config';
 import { AURORA_CLUSTER_ID, MEDIA_PREFIX, TABLE } from './data-names';
 import { SUBNET_GROUP } from './network-stack';
 import { DATA_OUTPUT } from './permanent-outputs';
 
-const AURORA_VERSION = rds.AuroraPostgresEngineVersion.VER_18_4;
 const AURORA_MIN_ACU = 0;
 const AURORA_MAX_ACU = 4;
-const AURORA_DEFAULT_DATABASE = 'library';
-const AURORA_MASTER_USERNAME = 'postgres';
+const AURORA_SECONDS_UNTIL_AUTO_PAUSE = 300;
 const READER_FAILOVER_TIER = 0;
+const LIFETIME_TAG = { key: 'lifetime', value: 'permanent' } as const;
 const UPLOADS_EXPIRY_DAYS = 1;
 const UPLOAD_CORS_MAX_AGE_SECONDS = 3000;
-const AURORA_CLUSTER_TYPE = 'AWS::RDS::DBCluster';
 
 export interface DataStackProps extends StackProps {
   readonly config: ProjectConfig;
   readonly vpc: ec2.IVpc;
+  /** Built Lambda binaries, for the custom resource that creates the Aurora cluster. */
+  readonly artifactsDir: string;
 }
 
 /** Permanent: Aurora cluster, DynamoDB tables, media bucket. */
 export class DataStack extends Stack {
-  readonly cluster: rds.DatabaseCluster;
+  readonly cluster: AuroraCluster;
   readonly auroraSubnetGroup: rds.SubnetGroup;
   readonly gameTable: dynamodb.Table;
   readonly activityTable: dynamodb.Table;
@@ -37,9 +38,8 @@ export class DataStack extends Stack {
 
   constructor(scope: Construct, id: string, props: DataStackProps) {
     super(scope, id, props);
-    Tags.of(this).add('lifetime', 'permanent');
+    Tags.of(this).add(LIFETIME_TAG.key, LIFETIME_TAG.value);
     const { vpc } = props;
-    const [writerZone, readerZone] = props.config.availabilityZones;
 
     const securityGroup = new ec2.SecurityGroup(this, 'AuroraSecurityGroup', {
       vpc,
@@ -55,39 +55,24 @@ export class DataStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN,
     });
 
-    const masterSecret = new rds.DatabaseSecret(this, 'AuroraMasterSecret', { username: AURORA_MASTER_USERNAME });
-    masterSecret.applyRemovalPolicy(RemovalPolicy.RETAIN);
-
-    const reader = rds.ClusterInstance.serverlessV2('Reader', {
-      scaleWithWriter: true,
-      availabilityZone: readerZone,
-    });
-    this.cluster = new rds.DatabaseCluster(this, 'Aurora', {
+    this.cluster = new AuroraCluster(this, 'Aurora', {
       clusterIdentifier: AURORA_CLUSTER_ID,
-      engine: rds.DatabaseClusterEngine.auroraPostgres({ version: AURORA_VERSION }),
-      credentials: rds.Credentials.fromSecret(masterSecret),
-      defaultDatabaseName: AURORA_DEFAULT_DATABASE,
-      serverlessV2MinCapacity: AURORA_MIN_ACU,
-      serverlessV2MaxCapacity: AURORA_MAX_ACU,
-      writer: rds.ClusterInstance.serverlessV2('Writer', { availabilityZone: writerZone }),
-      readers: [reader],
-      vpc,
       subnetGroup: this.auroraSubnetGroup,
-      securityGroups: [securityGroup],
-      iamAuthentication: true,
-      storageEncrypted: true,
-      backup: { retention: Duration.days(AURORA_POINT_IN_TIME_RETENTION_DAYS) },
-      databaseInsightsMode: rds.DatabaseInsightsMode.STANDARD,
-      deletionProtection: true,
-      removalPolicy: RemovalPolicy.RETAIN,
+      securityGroup,
+      zones: props.config.availabilityZones,
+      minCapacity: AURORA_MIN_ACU,
+      maxCapacity: AURORA_MAX_ACU,
+      secondsUntilAutoPause: AURORA_SECONDS_UNTIL_AUTO_PAUSE,
+      backupRetentionDays: AURORA_POINT_IN_TIME_RETENTION_DAYS,
+      readerPromotionTier: READER_FAILOVER_TIER,
+      // Stack tags do not reach a cluster created by a custom resource.
+      tags: {
+        [BACKUP_DAILY_TAG.key]: BACKUP_DAILY_TAG.value,
+        [LIFETIME_TAG.key]: LIFETIME_TAG.value,
+        project: PROJECT_TAG,
+      },
+      artifactsDir: props.artifactsDir,
     });
-    // The L2 reader only offers tiers 1 and 2.
-    const cfnReader = this.cluster.node.findChild('Reader').node.defaultChild as rds.CfnDBInstance;
-    cfnReader.promotionTier = READER_FAILOVER_TIER;
-
-    for (const tag of [BACKUP_DAILY_TAG, BACKUP_CONTINUOUS_TAG]) {
-      Tags.of(this.cluster).add(tag.key, tag.value, { includeResourceTypes: [AURORA_CLUSTER_TYPE] });
-    }
 
     this.gameTable = this.table('GameTable', TABLE.game, { pointInTimeRecovery: true });
     Tags.of(this.gameTable).add(BACKUP_DAILY_TAG.key, BACKUP_DAILY_TAG.value);
@@ -132,9 +117,8 @@ export class DataStack extends Stack {
 
     new CfnOutput(this, DATA_OUTPUT.mediaBucketName, { value: this.mediaBucket.bucketName });
     new CfnOutput(this, DATA_OUTPUT.auroraSecurityGroupId, { value: securityGroup.securityGroupId });
-    new CfnOutput(this, DATA_OUTPUT.auroraEndpoint, { value: this.cluster.clusterEndpoint.hostname });
-    new CfnOutput(this, DATA_OUTPUT.auroraResourceId, { value: this.cluster.clusterResourceIdentifier });
-    new CfnOutput(this, DATA_OUTPUT.auroraMasterSecretArn, { value: masterSecret.secretArn });
+    new CfnOutput(this, DATA_OUTPUT.auroraEndpoint, { value: this.cluster.endpoint });
+    new CfnOutput(this, DATA_OUTPUT.auroraResourceId, { value: this.cluster.resourceId });
   }
 
   private table(id: string, tableName: string, { sortKey = true, pointInTimeRecovery = false } = {}) {

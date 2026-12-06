@@ -1082,6 +1082,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-config",
+ "aws-credential-types",
  "aws-sdk-rds",
  "aws-sdk-sfn",
  "axum",
@@ -2411,6 +2412,7 @@ dependencies = [
  "aws-config",
  "aws-sdk-backup",
  "aws-sdk-dynamodb",
+ "aws-sdk-rds",
  "aws-sdk-rekognition",
  "aws-sdk-s3",
  "aws-sdk-sqs",
@@ -2556,6 +2558,7 @@ name = "migrate"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "aws-config",
  "common",
  "serde",
  "serde_json",

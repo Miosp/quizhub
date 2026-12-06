@@ -1,0 +1,601 @@
+{
+  "/Data": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "Data.template.json"
+    }
+  ],
+  "/Data/AuroraSecurityGroup": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "vpc": "*",
+        "description": "*",
+        "allowAllOutbound": false
+      }
+    }
+  ],
+  "/Data/AuroraSubnetGroup": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "vpc": "*",
+        "description": "*",
+        "vpcSubnets": {
+          "subnetGroupName": "*"
+        },
+        "removalPolicy": "retain"
+      }
+    }
+  ],
+  "/Data/AuroraMasterSecret": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "encryptionKey": "*",
+        "secretName": "*",
+        "replicaRegions": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "username": "*"
+      }
+    }
+  ],
+  "/Data/Aurora": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "clusterIdentifier": "*",
+        "engine": {
+          "engineType": "*",
+          "engineVersion": {
+            "fullVersion": "*",
+            "majorVersion": "*"
+          },
+          "parameterGroupFamily": "*",
+          "singleUserRotationApplication": "*",
+          "engineFamily": "*",
+          "defaultUsername": "*",
+          "supportedLogTypes": "*"
+        },
+        "credentials": "*",
+        "defaultDatabaseName": "*",
+        "serverlessV2MinCapacity": "*",
+        "serverlessV2MaxCapacity": "*",
+        "writer": "*",
+        "readers": "*",
+        "vpc": "*",
+        "subnetGroup": "*",
+        "securityGroups": [
+          "*"
+        ],
+        "iamAuthentication": true,
+        "storageEncrypted": true,
+        "backup": {
+          "retention": "*"
+        },
+        "databaseInsightsMode": "standard",
+        "deletionProtection": true,
+        "removalPolicy": "retain"
+      }
+    }
+  ],
+  "/Data/GameTable": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "tableName": "*",
+        "partitionKey": {
+          "name": "*",
+          "type": "S"
+        },
+        "sortKey": {
+          "name": "*",
+          "type": "S"
+        },
+        "billingMode": "PAY_PER_REQUEST",
+        "timeToLiveAttribute": "*",
+        "pointInTimeRecoverySpecification": {
+          "pointInTimeRecoveryEnabled": true
+        },
+        "deletionProtection": true,
+        "removalPolicy": "retain"
+      }
+    },
+    {
+      "type": "aws:cdk:hasPhysicalName",
+      "data": {
+        "Ref": "GameTable0C79FC62"
+      }
+    }
+  ],
+  "/Data/ActivityTable": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "tableName": "*",
+        "partitionKey": {
+          "name": "*",
+          "type": "S"
+        },
+        "sortKey": {
+          "name": "*",
+          "type": "S"
+        },
+        "billingMode": "PAY_PER_REQUEST",
+        "timeToLiveAttribute": "*",
+        "pointInTimeRecoverySpecification": {
+          "pointInTimeRecoveryEnabled": false
+        },
+        "deletionProtection": true,
+        "removalPolicy": "retain"
+      }
+    },
+    {
+      "type": "aws:cdk:hasPhysicalName",
+      "data": {
+        "Ref": "ActivityTable0B58B12C"
+      }
+    }
+  ],
+  "/Data/SessionsTable": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "tableName": "*",
+        "partitionKey": {
+          "name": "*",
+          "type": "S"
+        },
+        "sortKey": "*",
+        "billingMode": "PAY_PER_REQUEST",
+        "timeToLiveAttribute": "*",
+        "pointInTimeRecoverySpecification": {
+          "pointInTimeRecoveryEnabled": false
+        },
+        "deletionProtection": true,
+        "removalPolicy": "retain"
+      }
+    },
+    {
+      "type": "aws:cdk:hasPhysicalName",
+      "data": {
+        "Ref": "SessionsTable7C302024"
+      }
+    }
+  ],
+  "/Data/Media": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "blockPublicAccess": "*",
+        "encryption": "S3_MANAGED",
+        "enforceSSL": true,
+        "versioned": true,
+        "cors": [
+          {
+            "allowedOrigins": "*",
+            "allowedMethods": [
+              "PUT"
+            ],
+            "allowedHeaders": "*",
+            "maxAge": "*"
+          }
+        ],
+        "lifecycleRules": [
+          {
+            "prefix": "*"
+          }
+        ],
+        "removalPolicy": "retain"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addCorsRule": [
+          {
+            "allowedOrigins": "*",
+            "allowedMethods": [
+              "PUT"
+            ],
+            "allowedHeaders": "*",
+            "maxAge": "*"
+          },
+          "*",
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addLifecycleRule": [
+          {
+            "prefix": "*"
+          },
+          "*",
+          "*"
+        ]
+      }
+    }
+  ],
+  "/Data/MediaBucketName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "MediaBucketName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:133:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Data/AuroraSecurityGroupId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraSecurityGroupId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:134:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Data/AuroraEndpoint": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraEndpoint"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:135:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Data/AuroraResourceId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraResourceId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:136:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Data/AuroraMasterSecretArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraMasterSecretArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:137:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Data/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Data/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Data/AuroraSecurityGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraSecurityGroup75F699F6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new SecurityGroup2 in aws-cdk-lib...",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:44:27)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Data/AuroraSubnetGroup/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraSubnetGroup"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new SubnetGroup2 in aws-cdk-lib...",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:51:30)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Data/AuroraMasterSecret/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraMasterSecret66504F3D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseSecret2 in aws-cdk-lib...",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:58:26)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/Data/AuroraMasterSecret/Attachment": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "secret": "*",
+        "target": "*"
+      }
+    }
+  ],
+  "/Data/Aurora/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Aurora2CBAB212"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:65:20)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Data/Aurora/Writer": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    }
+  ],
+  "/Data/Aurora/Reader": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    }
+  ],
+  "/Data/GameTable/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "GameTable0C79FC62"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Table2 in aws-cdk-lib...",
+        "DataStack.table (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:141:12)",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:92:27)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/Data/GameTable/ScalingRole": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    }
+  ],
+  "/Data/ActivityTable/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ActivityTable0B58B12C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Table2 in aws-cdk-lib...",
+        "DataStack.table (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:141:12)",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:94:31)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/Data/ActivityTable/ScalingRole": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    }
+  ],
+  "/Data/SessionsTable/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SessionsTable7C302024"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Table2 in aws-cdk-lib...",
+        "DataStack.table (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:141:12)",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:95:31)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/Data/SessionsTable/ScalingRole": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    }
+  ],
+  "/Data/Media/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "MediaA721A567"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Bucket2 in aws-cdk-lib...",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:97:24)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Data/Media/Policy": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "bucket": "*"
+      }
+    }
+  ],
+  "/Data/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Data/Publish/Output{\"Ref\":\"AuroraSubnetGroup\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefAuroraSubnetGroup8B8A8EAC"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Data/AuroraMasterSecret/Attachment/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraMasterSecretAttachment7037C2F1"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:65:20)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/Data/Aurora/Writer/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraWriter14FF9353"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:65:20)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/Data/Aurora/Reader/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraReader0522537B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-rds/lib/cluster.js:1:175 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:65:20)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)"
+      ]
+    }
+  ],
+  "/Data/Media/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "MediaPolicyB55044B9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Bucket2 in aws-cdk-lib...",
+        "new DataStack (/home/miosp/proj/pwr/aws-proj/infra/lib/data-stack.ts:97:24)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:20:16)"
+      ]
+    }
+  ]
+}

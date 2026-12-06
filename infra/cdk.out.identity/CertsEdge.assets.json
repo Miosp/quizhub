@@ -1,0 +1,21 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "95a755d75fc319d6ae5715535fd92ee80254cea8f351dcd96268dfeda7a0989d": {
+      "displayName": "CertsEdge Template",
+      "source": {
+        "path": "CertsEdge.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "066690795187-us-east-1-cb0b51b8": {
+          "bucketName": "cdk-hnb659fds-assets-066690795187-us-east-1",
+          "objectKey": "95a755d75fc319d6ae5715535fd92ee80254cea8f351dcd96268dfeda7a0989d.json",
+          "region": "us-east-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::066690795187:role/cdk-hnb659fds-file-publishing-role-066690795187-us-east-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

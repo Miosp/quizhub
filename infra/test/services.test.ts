@@ -416,15 +416,16 @@ describe.each(MODES)('%s', (env) => {
       });
     });
 
-    test('migrate gets the master secret from Secrets Manager, not as a plain variable', () => {
+    test('migrate signs in as the master user with IAM, without any secret', () => {
       const [migrate] = containersOf(template, `quizhub-${env}-migrate`);
-      expect(migrate.Secrets).toEqual([
-        {
-          Name: 'DB_ADMIN_SECRET',
-          ValueFrom: { 'Fn::GetStackOutput': { StackName: 'Data', OutputName: 'AuroraMasterSecretArn' } },
-        },
-      ]);
-      expect(Object.keys(environmentOf(migrate)).sort()).toEqual(['DB_CA_FILE', 'DB_HOST']);
+      expect(migrate.Secrets).toBeUndefined();
+      expect(environmentOf(migrate)).toMatchObject({ DB_ADMIN_USER: 'postgres' });
+      expect(Object.keys(environmentOf(migrate)).sort()).toEqual(['DB_ADMIN_USER', 'DB_CA_FILE', 'DB_HOST']);
+      const connects = Object.values(template.findResources('AWS::IAM::Policy'))
+        .flatMap((policy) => policy.Properties.PolicyDocument.Statement)
+        .filter((statement: { Action: string }) => statement.Action === 'rds-db:connect')
+        .map((statement: { Resource: unknown }) => JSON.stringify(statement.Resource));
+      expect(connects.filter((resource: string) => resource.includes('"/postgres"'))).toHaveLength(1);
       for (const name of SERVICE_NAMES) {
         expect(containersOf(template, `quizhub-${env}-${name}`)[0].Secrets).toBeUndefined();
       }

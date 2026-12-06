@@ -3,14 +3,12 @@ import * as backup from 'aws-cdk-lib/aws-backup';
 import * as events from 'aws-cdk-lib/aws-events';
 import * as targets from 'aws-cdk-lib/aws-events-targets';
 import * as iam from 'aws-cdk-lib/aws-iam';
-import * as rds from 'aws-cdk-lib/aws-rds';
 import { Construct } from 'constructs';
-import { AURORA_POINT_IN_TIME_RETENTION_DAYS, BACKUP_CONTINUOUS_TAG, BACKUP_DAILY_TAG } from './backup-settings';
+import { BACKUP_DAILY_TAG } from './backup-settings';
 import { BACKUP_VAULT_NAME, TABLE } from './data-names';
 import { RustFunction } from './rust-function';
 
 const DAILY_RETENTION = Duration.days(35);
-const CONTINUOUS_RETENTION = Duration.days(AURORA_POINT_IN_TIME_RETENTION_DAYS);
 const LOCK_MIN_RETENTION = Duration.days(7);
 const BACKUP_TIME = events.Schedule.cron({ hour: '5', minute: '0' });
 const RESTORE_TEST_PLAN_NAME = 'quizhub_monthly';
@@ -20,8 +18,6 @@ const RESTORE_TEST_WINDOW_DAYS = 7;
 const RESTORED_TABLE_PREFIX = 'awsbackup-restore-test-';
 
 export interface DataProtectionStackProps extends StackProps {
-  /** Where restore tests place the temporary Aurora cluster. */
-  readonly auroraSubnetGroup: rds.ISubnetGroup;
   /** Adds the function that validates restored tables. */
   readonly restoreValidator?: { readonly artifactsDir: string };
 }
@@ -42,11 +38,6 @@ export class DataProtectionStack extends Stack {
     const backupRole = this.backupServiceRole('BackupRole', 'AWSBackupServiceRolePolicyForBackup');
 
     this.plan('DailyPlan', vault, backupRole, BACKUP_DAILY_TAG, { deleteAfter: DAILY_RETENTION });
-    // A separate plan, because resources without continuous support would get a second daily snapshot.
-    this.plan('ContinuousPlan', vault, backupRole, BACKUP_CONTINUOUS_TAG, {
-      deleteAfter: CONTINUOUS_RETENTION,
-      enableContinuousBackup: true,
-    });
 
     const restoreRole = this.backupServiceRole('RestoreRole', 'AWSBackupServiceRolePolicyForRestores');
     const restoreTest = new backup.CfnRestoreTestingPlan(this, 'RestoreTest', {
@@ -76,7 +67,8 @@ export class DataProtectionStack extends Stack {
     };
     restoreSelection('DynamoDB');
     if (props.restoreValidator) this.restoreValidator(props.restoreValidator.artifactsDir, restoreTest);
-    restoreSelection('Aurora', { dbSubnetGroupName: props.auroraSubnetGroup.subnetGroupName });
+    // No Aurora restore test: on the free account plan RDS only creates clusters with express
+    // configuration, which a restore from a snapshot cannot use.
   }
 
   /** Reports whether the data of a restored test table is usable. */

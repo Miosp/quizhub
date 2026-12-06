@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 anyhow = "1.0.105"
+aws-config = { version = "1.13.4", features = ["behavior-version-latest"] }
 common = { version = "0.1.0", path = "../common" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

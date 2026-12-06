@@ -2738,6 +2738,10 @@ exports[`demo template snapshot 1`] = `
                 },
               },
               {
+                "Name": "DB_ADMIN_USER",
+                "Value": "postgres",
+              },
+              {
                 "Name": "DB_CA_FILE",
                 "Value": "/etc/ssl/rds-ca.pem",
               },
@@ -2768,17 +2772,6 @@ exports[`demo template snapshot 1`] = `
             },
             "Name": "migrate",
             "ReadonlyRootFilesystem": true,
-            "Secrets": [
-              {
-                "Name": "DB_ADMIN_SECRET",
-                "ValueFrom": {
-                  "Fn::GetStackOutput": {
-                    "OutputName": "AuroraMasterSecretArn",
-                    "StackName": "Data",
-                  },
-                },
-              },
-            ],
           },
         ],
         "Cpu": "256",
@@ -2867,19 +2860,6 @@ exports[`demo template snapshot 1`] = `
                 ],
               },
             },
-            {
-              "Action": [
-                "secretsmanager:DescribeSecret",
-                "secretsmanager:GetSecretValue",
-              ],
-              "Effect": "Allow",
-              "Resource": {
-                "Fn::GetStackOutput": {
-                  "OutputName": "AuroraMasterSecretArn",
-                  "StackName": "Data",
-                },
-              },
-            },
           ],
           "Version": "2012-10-17",
         },
@@ -2953,6 +2933,41 @@ exports[`demo template snapshot 1`] = `
         ],
       },
       "Type": "AWS::IAM::Role",
+    },
+    "MigrateTaskRoleDefaultPolicy372DA120": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "rds-db:connect",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:rds-db:eu-central-1:066690795187:dbuser:",
+                    {
+                      "Fn::GetStackOutput": {
+                        "OutputName": "AuroraResourceId",
+                        "StackName": "Data",
+                      },
+                    },
+                    "/postgres",
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "MigrateTaskRoleDefaultPolicy372DA120",
+        "Roles": [
+          {
+            "Ref": "MigrateTaskRoleA3F4214C",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
     },
     "ObservabilityDashboard9A1D08B3": {
       "Properties": {
@@ -9997,6 +10012,10 @@ exports[`dev template snapshot 1`] = `
                 },
               },
               {
+                "Name": "DB_ADMIN_USER",
+                "Value": "postgres",
+              },
+              {
                 "Name": "DB_CA_FILE",
                 "Value": "/etc/ssl/rds-ca.pem",
               },
@@ -10027,17 +10046,6 @@ exports[`dev template snapshot 1`] = `
             },
             "Name": "migrate",
             "ReadonlyRootFilesystem": true,
-            "Secrets": [
-              {
-                "Name": "DB_ADMIN_SECRET",
-                "ValueFrom": {
-                  "Fn::GetStackOutput": {
-                    "OutputName": "AuroraMasterSecretArn",
-                    "StackName": "Data",
-                  },
-                },
-              },
-            ],
           },
         ],
         "Cpu": "256",
@@ -10126,19 +10134,6 @@ exports[`dev template snapshot 1`] = `
                 ],
               },
             },
-            {
-              "Action": [
-                "secretsmanager:DescribeSecret",
-                "secretsmanager:GetSecretValue",
-              ],
-              "Effect": "Allow",
-              "Resource": {
-                "Fn::GetStackOutput": {
-                  "OutputName": "AuroraMasterSecretArn",
-                  "StackName": "Data",
-                },
-              },
-            },
           ],
           "Version": "2012-10-17",
         },
@@ -10212,6 +10207,41 @@ exports[`dev template snapshot 1`] = `
         ],
       },
       "Type": "AWS::IAM::Role",
+    },
+    "MigrateTaskRoleDefaultPolicy372DA120": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "rds-db:connect",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:rds-db:eu-central-1:066690795187:dbuser:",
+                    {
+                      "Fn::GetStackOutput": {
+                        "OutputName": "AuroraResourceId",
+                        "StackName": "Data",
+                      },
+                    },
+                    "/postgres",
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "MigrateTaskRoleDefaultPolicy372DA120",
+        "Roles": [
+          {
+            "Ref": "MigrateTaskRoleA3F4214C",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
     },
     "ObservabilityDashboard9A1D08B3": {
       "Properties": {
@@ -16990,6 +17020,10 @@ exports[`the integration test stack template snapshot 1`] = `
                 },
               },
               {
+                "Name": "DB_ADMIN_USER",
+                "Value": "postgres",
+              },
+              {
                 "Name": "DB_CA_FILE",
                 "Value": "/etc/ssl/rds-ca.pem",
               },
@@ -17020,17 +17054,6 @@ exports[`the integration test stack template snapshot 1`] = `
             },
             "Name": "migrate",
             "ReadonlyRootFilesystem": true,
-            "Secrets": [
-              {
-                "Name": "DB_ADMIN_SECRET",
-                "ValueFrom": {
-                  "Fn::GetStackOutput": {
-                    "OutputName": "AuroraMasterSecretArn",
-                    "StackName": "Data",
-                  },
-                },
-              },
-            ],
           },
         ],
         "Cpu": "256",
@@ -17119,19 +17142,6 @@ exports[`the integration test stack template snapshot 1`] = `
                 ],
               },
             },
-            {
-              "Action": [
-                "secretsmanager:DescribeSecret",
-                "secretsmanager:GetSecretValue",
-              ],
-              "Effect": "Allow",
-              "Resource": {
-                "Fn::GetStackOutput": {
-                  "OutputName": "AuroraMasterSecretArn",
-                  "StackName": "Data",
-                },
-              },
-            },
           ],
           "Version": "2012-10-17",
         },
@@ -17205,6 +17215,41 @@ exports[`the integration test stack template snapshot 1`] = `
         ],
       },
       "Type": "AWS::IAM::Role",
+    },
+    "MigrateTaskRoleDefaultPolicy372DA120": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "rds-db:connect",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:rds-db:eu-central-1:066690795187:dbuser:",
+                    {
+                      "Fn::GetStackOutput": {
+                        "OutputName": "AuroraResourceId",
+                        "StackName": "Data",
+                      },
+                    },
+                    "/postgres",
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "MigrateTaskRoleDefaultPolicy372DA120",
+        "Roles": [
+          {
+            "Ref": "MigrateTaskRoleA3F4214C",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
     },
     "ObservabilityDashboard9A1D08B3": {
       "Properties": {

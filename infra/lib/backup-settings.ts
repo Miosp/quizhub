@@ -1,8 +1,7 @@
 export const BACKUP_DAILY_TAG = { key: 'backup', value: 'daily' } as const;
-export const BACKUP_CONTINUOUS_TAG = { key: 'backup-continuous', value: 'enabled' } as const;
 
 /**
- * Shared by the cluster's automated backups and its continuous backups in AWS Backup. If they
- * differ, RDS rejects every later CloudFormation update of the cluster.
+ * The cluster's own point-in-time recovery. The free account plan rejects anything longer than one
+ * day, which is also shorter than the vault lock allows, so AWS Backup keeps no continuous backups.
  */
-export const AURORA_POINT_IN_TIME_RETENTION_DAYS = 7;
+export const AURORA_POINT_IN_TIME_RETENTION_DAYS = 1;

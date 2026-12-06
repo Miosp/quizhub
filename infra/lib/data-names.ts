@@ -2,6 +2,8 @@
 export const TABLE = { game: 'game', activity: 'activity', sessions: 'sessions' } as const;
 
 export const AURORA_CLUSTER_ID = 'quizhub';
+/** Master user of the cluster; it signs in with IAM, as the express configuration requires. */
+export const AURORA_ADMIN_USER = 'postgres';
 
 export const BACKUP_VAULT_NAME = 'quizhub';
 

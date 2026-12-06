@@ -7,20 +7,15 @@ exports[`template snapshot 1`] = `
       "Value": {
         "Fn::GetAtt": [
           "Aurora2CBAB212",
-          "Endpoint.Address",
+          "Endpoint",
         ],
-      },
-    },
-    "AuroraMasterSecretArn": {
-      "Value": {
-        "Ref": "AuroraMasterSecret66504F3D",
       },
     },
     "AuroraResourceId": {
       "Value": {
         "Fn::GetAtt": [
           "Aurora2CBAB212",
-          "DBClusterResourceId",
+          "ResourceId",
         ],
       },
     },
@@ -37,17 +32,17 @@ exports[`template snapshot 1`] = `
         "Ref": "MediaA721A567",
       },
     },
-    "PublishOutputRefAuroraSubnetGroup8B8A8EAC": {
-      "Value": {
-        "Ref": "AuroraSubnetGroup",
-      },
-    },
   },
   "Parameters": {
     "BootstrapVersion": {
       "Default": "/cdk-bootstrap/hnb659fds/version",
       "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
       "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+    "DeployBlockedMissingLambdaBinaries": {
+      "AllowedPattern": "a^",
+      "Description": "Build the Lambda binaries into services/target/lambda.",
+      "Type": "String",
     },
   },
   "Resources": {
@@ -97,95 +92,376 @@ exports[`template snapshot 1`] = `
     "Aurora2CBAB212": {
       "DeletionPolicy": "Retain",
       "Properties": {
-        "BackupRetentionPeriod": 7,
-        "CopyTagsToSnapshot": true,
-        "DBClusterIdentifier": "quizhub",
-        "DBClusterParameterGroupName": "default.aurora-postgresql18",
-        "DBSubnetGroupName": {
+        "BackupRetentionDays": "1",
+        "ClusterIdentifier": "quizhub",
+        "MaxCapacity": "4",
+        "MinCapacity": "0",
+        "ReaderPromotionTier": "0",
+        "SecondsUntilAutoPause": "300",
+        "SecurityGroupId": {
+          "Fn::GetAtt": [
+            "AuroraSecurityGroup75F699F6",
+            "GroupId",
+          ],
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "AuroraProviderframeworkonEvent1B29F8ED",
+            "Arn",
+          ],
+        },
+        "SubnetGroupName": {
           "Ref": "AuroraSubnetGroup",
         },
-        "DatabaseInsightsMode": "standard",
-        "DatabaseName": "library",
-        "DeletionProtection": true,
-        "EnableIAMDatabaseAuthentication": true,
-        "Engine": "aurora-postgresql",
-        "EngineVersion": "18.4",
-        "MasterUserPassword": {
-          "Fn::Join": [
-            "",
-            [
-              "{{resolve:secretsmanager:",
-              {
-                "Ref": "AuroraMasterSecret66504F3D",
-              },
-              ":SecretString:password::}}",
-            ],
-          ],
-        },
-        "MasterUsername": {
-          "Fn::Join": [
-            "",
-            [
-              "{{resolve:secretsmanager:",
-              {
-                "Ref": "AuroraMasterSecret66504F3D",
-              },
-              ":SecretString:username::}}",
-            ],
-          ],
-        },
-        "Port": 5432,
-        "ServerlessV2ScalingConfiguration": {
-          "MaxCapacity": 4,
-          "MinCapacity": 0,
-        },
-        "StorageEncrypted": true,
         "Tags": [
           {
             "Key": "backup",
             "Value": "daily",
           },
           {
-            "Key": "backup-continuous",
-            "Value": "enabled",
+            "Key": "lifetime",
+            "Value": "permanent",
           },
+          {
+            "Key": "project",
+            "Value": "quizhub",
+          },
+        ],
+        "Zones": "eu-central-1a,eu-central-1b,eu-central-1c",
+      },
+      "Type": "Custom::AuroraExpressCluster",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "AuroraIsCompleteEA4ACFF9": {
+      "DependsOn": [
+        "AuroraIsCompleteRoleDefaultPolicyC040F335",
+        "AuroraIsCompleteRole51B0E81D",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-066690795187-eu-central-1",
+          "S3Key": "904f9fbb26016529467dd165d4ccea1de4bc797e3e80e322bd6be4e7b5448ad6.zip",
+        },
+        "Handler": "bootstrap",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "AuroraIsCompleteLogs70664775",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "AuroraIsCompleteRole51B0E81D",
+            "Arn",
+          ],
+        },
+        "Runtime": "provided.al2023",
+        "Tags": [
           {
             "Key": "lifetime",
             "Value": "permanent",
           },
         ],
-        "VpcSecurityGroupIds": [
+        "Timeout": 60,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "AuroraIsCompleteLogs70664775": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+        "Tags": [
           {
-            "Fn::GetAtt": [
-              "AuroraSecurityGroup75F699F6",
-              "GroupId",
-            ],
+            "Key": "lifetime",
+            "Value": "permanent",
           },
         ],
       },
-      "Type": "AWS::RDS::DBCluster",
-      "UpdateReplacePolicy": "Retain",
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
     },
-    "AuroraMasterSecret66504F3D": {
+    "AuroraIsCompleteRole51B0E81D": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AuroraIsCompleteRoleDefaultPolicyC040F335": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuroraIsCompleteLogs70664775",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "rds:AddTagsToResource",
+                "rds:CreateDBCluster",
+                "rds:DescribeDBClusters",
+                "rds:ModifyDBCluster",
+              ],
+              "Effect": "Allow",
+              "Resource": "arn:aws:rds:eu-central-1:066690795187:cluster:quizhub",
+            },
+            {
+              "Action": "rds:CreateDBCluster",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:rds:eu-central-1:066690795187:cluster-pg:default.aurora-postgresql*",
+                "arn:aws:rds:eu-central-1:066690795187:og:default:aurora-postgresql-*",
+              ],
+            },
+            {
+              "Action": [
+                "rds:CreateDBCluster",
+                "rds:CreateDBInstance",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:rds:eu-central-1:066690795187:subgrp:",
+                    {
+                      "Ref": "AuroraSubnetGroup",
+                    },
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": "rds:CreateDBInstance",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:rds:eu-central-1:066690795187:og:default:aurora-postgresql-*",
+                "arn:aws:rds:eu-central-1:066690795187:pg:default.aurora-postgresql*",
+              ],
+            },
+            {
+              "Action": [
+                "rds:CreateDBInstance",
+                "rds:DescribeDBInstances",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:rds:eu-central-1:066690795187:cluster:quizhub",
+                "arn:aws:rds:eu-central-1:066690795187:db:quizhub-*",
+              ],
+            },
+            {
+              "Action": "rds:DescribeDBInstances",
+              "Effect": "Allow",
+              "Resource": "arn:aws:rds:eu-central-1:066690795187:db:*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "AuroraIsCompleteRoleDefaultPolicyC040F335",
+        "Roles": [
+          {
+            "Ref": "AuroraIsCompleteRole51B0E81D",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "AuroraOnEvent91CEE94F": {
+      "DependsOn": [
+        "AuroraOnEventRoleDefaultPolicyC3564EA2",
+        "AuroraOnEventRole5138A3D4",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-066690795187-eu-central-1",
+          "S3Key": "904f9fbb26016529467dd165d4ccea1de4bc797e3e80e322bd6be4e7b5448ad6.zip",
+        },
+        "Handler": "bootstrap",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "AuroraOnEventLogs63320709",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "AuroraOnEventRole5138A3D4",
+            "Arn",
+          ],
+        },
+        "Runtime": "provided.al2023",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "AuroraOnEventLogs63320709": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AuroraOnEventRole5138A3D4": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AuroraOnEventRoleDefaultPolicyC3564EA2": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuroraOnEventLogs63320709",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "AuroraOnEventRoleDefaultPolicyC3564EA2",
+        "Roles": [
+          {
+            "Ref": "AuroraOnEventRole5138A3D4",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "AuroraProviderframeworkisComplete975D4C80": {
+      "DependsOn": [
+        "AuroraProviderframeworkisCompleteServiceRoleDefaultPolicyDAFB1627",
+        "AuroraProviderframeworkisCompleteServiceRole354ED3DE",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-066690795187-eu-central-1",
+          "S3Key": "e16ffb3b34af185b8b30c88fdb19faa13b6c42bb38580485c4e84b384ee48b63.zip",
+        },
+        "Description": "AWS CDK resource provider framework - isComplete (Data/Aurora/Provider)",
+        "Environment": {
+          "Variables": {
+            "USER_IS_COMPLETE_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "AuroraIsCompleteEA4ACFF9",
+                "Arn",
+              ],
+            },
+            "USER_ON_EVENT_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "AuroraOnEvent91CEE94F",
+                "Arn",
+              ],
+            },
+          },
+        },
+        "Handler": "framework.isComplete",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "FATAL",
+          "LogFormat": "JSON",
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "AuroraProviderframeworkisCompleteServiceRole354ED3DE",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "AuroraProviderframeworkisCompleteLogGroupA1A0F6F8": {
       "DeletionPolicy": "Retain",
       "Properties": {
-        "Description": {
+        "LogGroupName": {
           "Fn::Join": [
             "",
             [
-              "Generated by the CDK for stack: ",
+              "/aws/lambda/",
               {
-                "Ref": "AWS::StackName",
+                "Ref": "AuroraProviderframeworkisComplete975D4C80",
               },
             ],
           ],
         },
-        "GenerateSecretString": {
-          "ExcludeCharacters": " %+~\`#$&*()|[]{}:;<>?!'/@"\\",
-          "GenerateStringKey": "password",
-          "PasswordLength": 30,
-          "SecretStringTemplate": "{"username":"postgres"}",
-        },
+        "RetentionInDays": 731,
         "Tags": [
           {
             "Key": "lifetime",
@@ -193,34 +469,193 @@ exports[`template snapshot 1`] = `
           },
         ],
       },
-      "Type": "AWS::SecretsManager::Secret",
+      "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Retain",
     },
-    "AuroraMasterSecretAttachment7037C2F1": {
+    "AuroraProviderframeworkisCompleteServiceRole354ED3DE": {
       "Properties": {
-        "SecretId": {
-          "Ref": "AuroraMasterSecret66504F3D",
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
         },
-        "TargetId": {
-          "Ref": "Aurora2CBAB212",
-        },
-        "TargetType": "AWS::RDS::DBCluster",
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
       },
-      "Type": "AWS::SecretsManager::SecretTargetAttachment",
+      "Type": "AWS::IAM::Role",
     },
-    "AuroraReader0522537B": {
-      "DeletionPolicy": "Retain",
+    "AuroraProviderframeworkisCompleteServiceRoleDefaultPolicyDAFB1627": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AuroraIsCompleteEA4ACFF9",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "AuroraOnEvent91CEE94F",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AuroraIsCompleteEA4ACFF9",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AuroraOnEvent91CEE94F",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AuroraIsCompleteEA4ACFF9",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "AuroraOnEvent91CEE94F",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "AuroraProviderframeworkisCompleteServiceRoleDefaultPolicyDAFB1627",
+        "Roles": [
+          {
+            "Ref": "AuroraProviderframeworkisCompleteServiceRole354ED3DE",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "AuroraProviderframeworkonEvent1B29F8ED": {
       "DependsOn": [
-        "AuroraWriter14FF9353",
+        "AuroraProviderframeworkonEventServiceRoleDefaultPolicy710B08FC",
+        "AuroraProviderframeworkonEventServiceRoleD8261569",
       ],
       "Properties": {
-        "AvailabilityZone": "eu-central-1b",
-        "DBClusterIdentifier": {
-          "Ref": "Aurora2CBAB212",
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-066690795187-eu-central-1",
+          "S3Key": "e16ffb3b34af185b8b30c88fdb19faa13b6c42bb38580485c4e84b384ee48b63.zip",
         },
-        "DBInstanceClass": "db.serverless",
-        "Engine": "aurora-postgresql",
-        "PromotionTier": 0,
+        "Description": "AWS CDK resource provider framework - onEvent (Data/Aurora/Provider)",
+        "Environment": {
+          "Variables": {
+            "USER_IS_COMPLETE_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "AuroraIsCompleteEA4ACFF9",
+                "Arn",
+              ],
+            },
+            "USER_ON_EVENT_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "AuroraOnEvent91CEE94F",
+                "Arn",
+              ],
+            },
+            "WAITER_STATE_MACHINE_ARN": {
+              "Ref": "AuroraProviderwaiterstatemachineFE930A12",
+            },
+          },
+        },
+        "Handler": "framework.onEvent",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "FATAL",
+          "LogFormat": "JSON",
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "AuroraProviderframeworkonEventServiceRoleD8261569",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "AuroraProviderframeworkonEventLogGroup9DB76D1D": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Join": [
+            "",
+            [
+              "/aws/lambda/",
+              {
+                "Ref": "AuroraProviderframeworkonEvent1B29F8ED",
+              },
+            ],
+          ],
+        },
+        "RetentionInDays": 731,
         "Tags": [
           {
             "Key": "lifetime",
@@ -228,8 +663,451 @@ exports[`template snapshot 1`] = `
           },
         ],
       },
-      "Type": "AWS::RDS::DBInstance",
+      "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Retain",
+    },
+    "AuroraProviderframeworkonEventServiceRoleD8261569": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AuroraProviderframeworkonEventServiceRoleDefaultPolicy710B08FC": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AuroraIsCompleteEA4ACFF9",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "AuroraOnEvent91CEE94F",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AuroraIsCompleteEA4ACFF9",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AuroraOnEvent91CEE94F",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AuroraIsCompleteEA4ACFF9",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "AuroraOnEvent91CEE94F",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "states:StartExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "AuroraProviderwaiterstatemachineFE930A12",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "AuroraProviderframeworkonEventServiceRoleDefaultPolicy710B08FC",
+        "Roles": [
+          {
+            "Ref": "AuroraProviderframeworkonEventServiceRoleD8261569",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "AuroraProviderframeworkonTimeout8FAD4642": {
+      "DependsOn": [
+        "AuroraProviderframeworkonTimeoutServiceRoleDefaultPolicy692D06E6",
+        "AuroraProviderframeworkonTimeoutServiceRole74DAD660",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-066690795187-eu-central-1",
+          "S3Key": "e16ffb3b34af185b8b30c88fdb19faa13b6c42bb38580485c4e84b384ee48b63.zip",
+        },
+        "Description": "AWS CDK resource provider framework - onTimeout (Data/Aurora/Provider)",
+        "Environment": {
+          "Variables": {
+            "USER_IS_COMPLETE_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "AuroraIsCompleteEA4ACFF9",
+                "Arn",
+              ],
+            },
+            "USER_ON_EVENT_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "AuroraOnEvent91CEE94F",
+                "Arn",
+              ],
+            },
+          },
+        },
+        "Handler": "framework.onTimeout",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "FATAL",
+          "LogFormat": "JSON",
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "AuroraProviderframeworkonTimeoutServiceRole74DAD660",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "AuroraProviderframeworkonTimeoutLogGroupAA262CBB": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Join": [
+            "",
+            [
+              "/aws/lambda/",
+              {
+                "Ref": "AuroraProviderframeworkonTimeout8FAD4642",
+              },
+            ],
+          ],
+        },
+        "RetentionInDays": 731,
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "AuroraProviderframeworkonTimeoutServiceRole74DAD660": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AuroraProviderframeworkonTimeoutServiceRoleDefaultPolicy692D06E6": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AuroraIsCompleteEA4ACFF9",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "AuroraOnEvent91CEE94F",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AuroraIsCompleteEA4ACFF9",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AuroraOnEvent91CEE94F",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AuroraIsCompleteEA4ACFF9",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "AuroraOnEvent91CEE94F",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "AuroraProviderframeworkonTimeoutServiceRoleDefaultPolicy692D06E6",
+        "Roles": [
+          {
+            "Ref": "AuroraProviderframeworkonTimeoutServiceRole74DAD660",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "AuroraProviderwaiterstatemachineFE930A12": {
+      "DependsOn": [
+        "AuroraProviderwaiterstatemachineRoleDefaultPolicyA91272A3",
+        "AuroraProviderwaiterstatemachineRoleC1388062",
+      ],
+      "Properties": {
+        "DefinitionString": {
+          "Fn::Join": [
+            "",
+            [
+              "{"StartAt":"framework-isComplete-task","States":{"framework-isComplete-task":{"End":true,"Retry":[{"ErrorEquals":["States.ALL"],"IntervalSeconds":30,"MaxAttempts":120,"BackoffRate":1}],"Catch":[{"ErrorEquals":["States.ALL"],"Next":"framework-onTimeout-task"}],"Type":"Task","Resource":"",
+              {
+                "Fn::GetAtt": [
+                  "AuroraProviderframeworkisComplete975D4C80",
+                  "Arn",
+                ],
+              },
+              ""},"framework-onTimeout-task":{"End":true,"Type":"Task","Resource":"",
+              {
+                "Fn::GetAtt": [
+                  "AuroraProviderframeworkonTimeout8FAD4642",
+                  "Arn",
+                ],
+              },
+              ""}}}",
+            ],
+          ],
+        },
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "AuroraProviderwaiterstatemachineRoleC1388062",
+            "Arn",
+          ],
+        },
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::StepFunctions::StateMachine",
+    },
+    "AuroraProviderwaiterstatemachineRoleC1388062": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AuroraProviderwaiterstatemachineRoleDefaultPolicyA91272A3": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AuroraProviderframeworkisComplete975D4C80",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "AuroraProviderframeworkonTimeout8FAD4642",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AuroraProviderframeworkisComplete975D4C80",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AuroraProviderframeworkonTimeout8FAD4642",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "AuroraProviderwaiterstatemachineRoleDefaultPolicyA91272A3",
+        "Roles": [
+          {
+            "Ref": "AuroraProviderwaiterstatemachineRoleC1388062",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
     },
     "AuroraSecurityGroup75F699F6": {
       "DeletionPolicy": "Retain",
@@ -296,26 +1174,6 @@ exports[`template snapshot 1`] = `
         ],
       },
       "Type": "AWS::RDS::DBSubnetGroup",
-      "UpdateReplacePolicy": "Retain",
-    },
-    "AuroraWriter14FF9353": {
-      "DeletionPolicy": "Retain",
-      "Properties": {
-        "AvailabilityZone": "eu-central-1a",
-        "DBClusterIdentifier": {
-          "Ref": "Aurora2CBAB212",
-        },
-        "DBInstanceClass": "db.serverless",
-        "Engine": "aurora-postgresql",
-        "PromotionTier": 0,
-        "Tags": [
-          {
-            "Key": "lifetime",
-            "Value": "permanent",
-          },
-        ],
-      },
-      "Type": "AWS::RDS::DBInstance",
       "UpdateReplacePolicy": "Retain",
     },
     "GameTable0C79FC62": {

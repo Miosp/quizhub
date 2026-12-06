@@ -47,60 +47,6 @@ exports[`template snapshot 1`] = `
       },
       "Type": "AWS::IAM::Role",
     },
-    "ContinuousPlan9E712602": {
-      "Properties": {
-        "BackupPlan": {
-          "BackupPlanName": "ContinuousPlan",
-          "BackupPlanRule": [
-            {
-              "EnableContinuousBackup": true,
-              "Lifecycle": {
-                "DeleteAfterDays": 7,
-              },
-              "RuleName": "ContinuousPlanRule0",
-              "ScheduleExpression": "cron(0 5 * * ? *)",
-              "TargetBackupVault": {
-                "Fn::GetAtt": [
-                  "Vault23237E5B",
-                  "BackupVaultName",
-                ],
-              },
-            },
-          ],
-        },
-        "BackupPlanTags": {
-          "lifetime": "permanent",
-        },
-      },
-      "Type": "AWS::Backup::BackupPlan",
-    },
-    "ContinuousPlanTagged8B3D0CEC": {
-      "Properties": {
-        "BackupPlanId": {
-          "Fn::GetAtt": [
-            "ContinuousPlan9E712602",
-            "BackupPlanId",
-          ],
-        },
-        "BackupSelection": {
-          "IamRoleArn": {
-            "Fn::GetAtt": [
-              "BackupRoleF43CFD90",
-              "Arn",
-            ],
-          },
-          "ListOfTags": [
-            {
-              "ConditionKey": "backup-continuous",
-              "ConditionType": "STRINGEQUALS",
-              "ConditionValue": "enabled",
-            },
-          ],
-          "SelectionName": "Tagged",
-        },
-      },
-      "Type": "AWS::Backup::BackupSelection",
-    },
     "DailyPlan5CF1788F": {
       "Properties": {
         "BackupPlan": {
@@ -218,43 +164,6 @@ exports[`template snapshot 1`] = `
         ],
       },
       "Type": "AWS::Backup::RestoreTestingPlan",
-    },
-    "RestoreTestAurora": {
-      "DependsOn": [
-        "RestoreTest",
-      ],
-      "Properties": {
-        "IamRoleArn": {
-          "Fn::GetAtt": [
-            "RestoreRole76935C4A",
-            "Arn",
-          ],
-        },
-        "ProtectedResourceArns": [
-          "*",
-        ],
-        "ProtectedResourceConditions": {
-          "StringEquals": [
-            {
-              "Key": "aws:ResourceTag/backup",
-              "Value": "daily",
-            },
-          ],
-        },
-        "ProtectedResourceType": "Aurora",
-        "RestoreMetadataOverrides": {
-          "dbSubnetGroupName": {
-            "Fn::GetStackOutput": {
-              "OutputName": "PublishOutputRefAuroraSubnetGroup8B8A8EAC",
-              "Region": "eu-central-1",
-              "StackName": "Data",
-            },
-          },
-        },
-        "RestoreTestingPlanName": "quizhub_monthly",
-        "RestoreTestingSelectionName": "Aurora",
-      },
-      "Type": "AWS::Backup::RestoreTestingSelection",
     },
     "RestoreTestDynamoDB": {
       "DependsOn": [

@@ -21,14 +21,17 @@ if jq -e '.Stacks[0].Tags | any(.Key == "lifetime" and .Value == "permanent")' <
 fi
 
 # Configuration versions created while the environment was running are not part of the stack.
+# A failing list command returns early, because `set -e` does not apply in a function called with `||`.
 delete_configuration_versions() {
-  local application=$1 profile version
-  for profile in $(aws appconfig list-configuration-profiles --application-id "$application" \
-    --query 'Items[].Id' --output text); do
-    for version in $(aws appconfig list-hosted-configuration-versions --application-id "$application" \
-      --configuration-profile-id "$profile" --query 'Items[].VersionNumber' --output text); do
+  local application=$1 profiles profile versions version
+  profiles=$(aws appconfig list-configuration-profiles --application-id "$application" \
+    --query 'Items[].Id' --output text) || return 1
+  for profile in $profiles; do
+    versions=$(aws appconfig list-hosted-configuration-versions --application-id "$application" \
+      --configuration-profile-id "$profile" --query 'Items[].VersionNumber' --output text) || return 1
+    for version in $versions; do
       aws appconfig delete-hosted-configuration-version --application-id "$application" \
-        --configuration-profile-id "$profile" --version-number "$version"
+        --configuration-profile-id "$profile" --version-number "$version" || return 1
     done
   done
 }
@@ -39,10 +42,11 @@ output() {
 
 # A running game would otherwise keep waiting on services that no longer exist.
 stop_running_executions() {
-  local state_machine=$1 execution
-  for execution in $(aws stepfunctions list-executions --state-machine-arn "$state_machine" \
-    --status-filter RUNNING --query 'executions[].executionArn' --output text); do
-    aws stepfunctions stop-execution --execution-arn "$execution" --cause "environment destroyed" >/dev/null
+  local state_machine=$1 executions execution
+  executions=$(aws stepfunctions list-executions --state-machine-arn "$state_machine" \
+    --status-filter RUNNING --query 'executions[].executionArn' --output text) || return 1
+  for execution in $executions; do
+    aws stepfunctions stop-execution --execution-arn "$execution" --cause "environment destroyed" >/dev/null || return 1
     echo "stopped $execution"
   done
 }

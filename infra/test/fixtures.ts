@@ -20,9 +20,9 @@ export const IMAGE_TAG = '0123456789abcdef0123456789abcdef01234567';
 /** No binaries, so the functions use the placeholder and the snapshots do not depend on local builds. */
 export const NO_ARTIFACTS = path.join(tmpdir(), 'quizhub-no-artifacts');
 
-export const synthStacks = (deployed: DeployedIdentifiers) => {
+export const synthStacks = (deployed: DeployedIdentifiers, lambdaArtifactsDir = NO_ARTIFACTS) => {
   const app = new App({ context: featureFlags });
-  addPermanentStacks(app, { ...CONFIG, deployed });
+  addPermanentStacks(app, { ...CONFIG, deployed }, lambdaArtifactsDir);
   return app;
 };
 

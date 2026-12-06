@@ -1,0 +1,1080 @@
+{
+  "/Network": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "Network.template.json"
+    }
+  ],
+  "/Network/Vpc": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "ipAddresses": "*",
+        "availabilityZones": "*",
+        "natGateways": "*",
+        "subnetConfiguration": [
+          {
+            "name": "*",
+            "subnetType": "Public",
+            "cidrMask": "*"
+          },
+          {
+            "name": "*",
+            "subnetType": "Isolated",
+            "cidrMask": "*"
+          },
+          {
+            "name": "*",
+            "subnetType": "Isolated",
+            "cidrMask": "*"
+          }
+        ],
+        "gatewayEndpoints": "*"
+      }
+    }
+  ],
+  "/Network/Custom::VpcRestrictDefaultSGCustomResourceProvider": [
+    {
+      "type": "aws:cdk:is-custom-resource-handler-customResourceProvider",
+      "data": true
+    }
+  ],
+  "/Network/VpcId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:45:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/PublicSubnet1Id": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublicSubnet1Id"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49: (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:4)",
+        "Array.forEach (:)",
+        "subnetOutputs (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:20)",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:50:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/PublicSubnet2Id": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublicSubnet2Id"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49: (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:4)",
+        "Array.forEach (:)",
+        "subnetOutputs (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:20)",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:50:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/PublicSubnet3Id": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublicSubnet3Id"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49: (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:4)",
+        "Array.forEach (:)",
+        "subnetOutputs (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:20)",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:50:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/PrivateSubnet1Id": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PrivateSubnet1Id"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49: (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:4)",
+        "Array.forEach (:)",
+        "subnetOutputs (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:20)",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:51:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/PrivateSubnet2Id": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PrivateSubnet2Id"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49: (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:4)",
+        "Array.forEach (:)",
+        "subnetOutputs (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:20)",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:51:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/PrivateSubnet3Id": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PrivateSubnet3Id"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49: (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:4)",
+        "Array.forEach (:)",
+        "subnetOutputs (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:49:20)",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:51:5)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Network/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Network/Vpc/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Vpc8378EB38"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet1": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": true,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": true,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {}
+    }
+  ],
+  "/Network/Vpc/publicSubnet2": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": true,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": true,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {}
+    }
+  ],
+  "/Network/Vpc/publicSubnet3": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": true,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": true,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {}
+    }
+  ],
+  "/Network/Vpc/privateSubnet1": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    }
+  ],
+  "/Network/Vpc/privateSubnet2": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    }
+  ],
+  "/Network/Vpc/privateSubnet3": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    }
+  ],
+  "/Network/Vpc/dataSubnet1": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    }
+  ],
+  "/Network/Vpc/dataSubnet2": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    }
+  ],
+  "/Network/Vpc/dataSubnet3": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "availabilityZone": "*",
+        "vpcId": "*",
+        "cidrBlock": "*",
+        "mapPublicIpOnLaunch": false,
+        "ipv6CidrBlock": "*",
+        "assignIpv6AddressOnCreation": "*"
+      }
+    }
+  ],
+  "/Network/Vpc/IGW": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcIGWD7BA715C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/Vpc/VPCGW": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcVPCGWBF912B6E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/Network/Vpc/S3": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "vpc": "*",
+        "service": {
+          "name": "*"
+        }
+      }
+    }
+  ],
+  "/Network/Vpc/DynamoDb": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "vpc": "*",
+        "service": {
+          "name": "*"
+        }
+      }
+    }
+  ],
+  "/Network/Vpc/RestrictDefaultSecurityGroupCustomResource": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    }
+  ],
+  "/Network/Custom::VpcRestrictDefaultSGCustomResourceProvider/Role": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/Network/Custom::VpcRestrictDefaultSGCustomResourceProvider/Handler": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CustomVpcRestrictDefaultSGCustomResourceProviderHandlerDC833E5E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/Network/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Network/Publish/Output{\"Ref\":\"Vpc8378EB38\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefVpc8378EB385002A76F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Network/Publish/Output{\"Ref\":\"VpcdataSubnet1SubnetE2B009FB\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefVpcdataSubnet1SubnetE2B009FB6262E87B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Network/Publish/Output{\"Ref\":\"VpcdataSubnet2SubnetAD08DFFF\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefVpcdataSubnet2SubnetAD08DFFF5BFEFD45"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Network/Publish/Output{\"Ref\":\"VpcdataSubnet3SubnetAFCE48BB\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefVpcdataSubnet3SubnetAFCE48BB2871B48C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet1/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet1Subnet2BB74ED7"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:287 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet1/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet1RouteTable15C15F8E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:287 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet1/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet1RouteTableAssociation4E83B6E4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:287 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet1/DefaultRoute": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet1DefaultRouteB88F9E93"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:225 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet2/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet2SubnetE34B022A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:287 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet2/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet2RouteTableC5A6DF77"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:287 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet2/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet2RouteTableAssociationCCE257FF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:287 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet2/DefaultRoute": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet2DefaultRoute732F0BEB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:225 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet3/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet3SubnetDFEF064A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:287 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet3/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet3RouteTable80517A9C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:287 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet3/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet3RouteTableAssociation61C43F88"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:287 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/publicSubnet3/DefaultRoute": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcpublicSubnet3DefaultRouteA3904BF0"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:225 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/Network/Vpc/privateSubnet1/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcprivateSubnet1SubnetCEAD3716"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/privateSubnet1/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcprivateSubnet1RouteTable1979EACB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/privateSubnet1/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcprivateSubnet1RouteTableAssociationEEBD93CE"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/privateSubnet2/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcprivateSubnet2Subnet2DE7549C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/privateSubnet2/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcprivateSubnet2RouteTable4D0FFC8C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/privateSubnet2/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcprivateSubnet2RouteTableAssociationB691E645"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/privateSubnet3/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcprivateSubnet3SubnetA5AC68D9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/privateSubnet3/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcprivateSubnet3RouteTableAF0D9985"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/privateSubnet3/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcprivateSubnet3RouteTableAssociation88A12983"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/dataSubnet1/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcdataSubnet1SubnetE2B009FB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/dataSubnet1/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcdataSubnet1RouteTableAF5F53E0"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/dataSubnet1/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcdataSubnet1RouteTableAssociation9E9FDBBB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/dataSubnet2/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcdataSubnet2SubnetAD08DFFF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/dataSubnet2/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcdataSubnet2RouteTable94FA483A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/dataSubnet2/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcdataSubnet2RouteTableAssociation6C8F2058"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/dataSubnet3/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcdataSubnet3SubnetAFCE48BB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/dataSubnet3/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcdataSubnet3RouteTable75C10E06"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/dataSubnet3/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcdataSubnet3RouteTableAssociation68A2FEE3"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/miosp/proj/pwr/aws-proj/infra/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/Network/Vpc/S3/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcS3A5408339"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/Network/Vpc/DynamoDb/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcDynamoDbAFC3533B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/Network/Vpc/RestrictDefaultSecurityGroupCustomResource/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcRestrictDefaultSecurityGroupCustomResourceC73DA2BE"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new NetworkStack (/home/miosp/proj/pwr/aws-proj/infra/lib/network-stack.ts:30:16)",
+        "addPermanentStacks (/home/miosp/proj/pwr/aws-proj/infra/lib/permanent-stacks.ts:19:19)",
+        "<anonymous> (/home/miosp/proj/pwr/aws-proj/infra/bin/quizhub.ts:10:19)",
+        "...node internals..."
+      ]
+    }
+  ]
+}

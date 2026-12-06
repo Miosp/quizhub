@@ -1,6 +1,7 @@
 //! Functions triggered by Step Functions, EventBridge and AWS Backup. Every handler may be repeated.
 
 pub mod activity;
+pub mod aurora;
 pub mod game;
 pub mod image;
 pub mod media;

@@ -37,6 +37,24 @@ pub async fn connect(aws: &SdkConfig) -> anyhow::Result<PgPool> {
     Ok(pool)
 }
 
+/// Options for one connection with an IAM token, which is valid for 15 minutes.
+pub async fn iam_connect_options(
+    aws: &SdkConfig,
+    host: &str,
+    user: &str,
+    database: &str,
+    ca_file: &str,
+) -> anyhow::Result<PgConnectOptions> {
+    let iam = IamAuth {
+        host: host.into(),
+        user: user.into(),
+        database: database.into(),
+        ca_file: ca_file.into(),
+        aws: aws.clone(),
+    };
+    iam.connect_options().await
+}
+
 fn pool_options() -> PgPoolOptions {
     PgPoolOptions::new()
         .min_connections(0)
@@ -93,5 +111,26 @@ async fn refresh_tokens(pool: PgPool, iam: IamAuth) {
                 TOKEN_RETRY_INTERVAL
             }
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use aws_config::{BehaviorVersion, Region};
+    use aws_credential_types::Credentials;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn iam_connections_use_a_token_and_verify_the_server() {
+        let aws = aws_config::defaults(BehaviorVersion::latest())
+            .region(Region::new("eu-central-1"))
+            .credentials_provider(Credentials::for_tests())
+            .load()
+            .await;
+        let options = iam_connect_options(&aws, "db.example", "postgres", "postgres", "/ca.pem").await.unwrap();
+        assert_eq!((options.get_host(), options.get_username()), ("db.example", "postgres"));
+        assert_eq!(options.get_database(), Some("postgres"));
+        assert!(matches!(options.get_ssl_mode(), PgSslMode::VerifyFull));
     }
 }

@@ -1,7 +1,6 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { CONFIG } from '../lib/config';
 import { DataProtectionStack } from '../lib/data-protection-stack';
-import { DataStack } from '../lib/data-stack';
 import {
   ALL_DEPLOYED,
   NO_ARTIFACTS,
@@ -40,23 +39,25 @@ test('resources tagged backup=daily are backed up daily for 35 days', () => {
   ]);
 });
 
-test('resources tagged backup-continuous=enabled have continuous backups', () => {
-  expect(planRuleTaggedWith('backup-continuous')).toEqual([
-    expect.objectContaining({ Lifecycle: { DeleteAfterDays: 7 }, EnableContinuousBackup: true }),
-  ]);
+test('no backup is kept for less time than the vault lock requires', () => {
+  const [vault] = Object.values(template.findResources('AWS::Backup::BackupVault'));
+  const minimum = vault.Properties.LockConfiguration.MinRetentionDays;
+  const rules = Object.values(template.findResources('AWS::Backup::BackupPlan')).flatMap(
+    ({ Properties }) => Properties.BackupPlan.BackupPlanRule,
+  );
+  expect(rules.length).toBeGreaterThan(0);
+  for (const rule of rules) expect(rule.Lifecycle.DeleteAfterDays).toBeGreaterThanOrEqual(minimum);
 });
 
-test('continuous backups and the cluster use the same retention', () => {
-  const [rule] = planRuleTaggedWith('backup-continuous');
-  templateOf('Data').hasResourceProperties('AWS::RDS::DBCluster', {
-    BackupRetentionPeriod: rule.Lifecycle.DeleteAfterDays,
-  });
+test('there are no continuous backups', () => {
+  for (const { Properties } of Object.values(template.findResources('AWS::Backup::BackupPlan'))) {
+    for (const rule of Properties.BackupPlan.BackupPlanRule) expect(rule.EnableContinuousBackup).toBeUndefined();
+  }
 });
 
 test('selections match by tag value', () => {
   for (const [ConditionKey, ConditionValue] of [
     ['backup', 'daily'],
-    ['backup-continuous', 'enabled'],
   ]) {
     template.hasResourceProperties('AWS::Backup::BackupSelection', {
       BackupSelection: { ListOfTags: [{ ConditionKey, ConditionType: 'STRINGEQUALS', ConditionValue }] },
@@ -75,32 +76,24 @@ test('restore tests run monthly from this vault', () => {
   });
 });
 
-test.each(['DynamoDB', 'Aurora'])('%s restore test selects resources tagged backup=daily', (type) => {
+test.each(['DynamoDB'])('%s restore test selects resources tagged backup=daily', (type) => {
   template.hasResourceProperties('AWS::Backup::RestoreTestingSelection', {
     ProtectedResourceType: type,
     ProtectedResourceConditions: { StringEquals: [{ Key: 'aws:ResourceTag/backup', Value: 'daily' }] },
   });
 });
 
-test('Aurora restore tests use the data subnet group', () => {
-  template.hasResourceProperties('AWS::Backup::RestoreTestingSelection', {
-    ProtectedResourceType: 'Aurora',
-    RestoreMetadataOverrides: {
-      dbSubnetGroupName: {
-        'Fn::GetStackOutput': Match.objectLike({ OutputName: Match.stringLikeRegexp('AuroraSubnetGroup') }),
-      },
-    },
-  });
+test('only DynamoDB has restore tests, because the free plan cannot restore Aurora snapshots', () => {
+  const selections = Object.values(template.findResources('AWS::Backup::RestoreTestingSelection'));
+  expect(selections.map(({ Properties }) => Properties.ProtectedResourceType)).toEqual(['DynamoDB']);
 });
 
 describe('restore validator', () => {
   const withValidator = (artifactsDir: string) => {
     const app = synthStacks(ALL_DEPLOYED);
-    const { auroraSubnetGroup } = app.node.findChild('Data') as DataStack;
     return Template.fromStack(
       new DataProtectionStack(app, 'WithValidator', {
         env: { account: CONFIG.account, region: CONFIG.region },
-        auroraSubnetGroup,
         restoreValidator: { artifactsDir },
       }),
     );

@@ -2,7 +2,6 @@ import { Annotations, ArnFormat, Stack } from 'aws-cdk-lib';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as s3 from 'aws-cdk-lib/aws-s3';
-import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { ProjectConfig } from '../config';
 import { AURORA_CLUSTER_ID, TABLE } from '../data-names';
@@ -16,7 +15,6 @@ export class PermanentResources extends Construct {
   readonly databaseSecurityGroup: ec2.ISecurityGroup;
   readonly databaseHost = permanentOutput('Data', DATA_OUTPUT.auroraEndpoint);
   readonly databaseClusterArn: string;
-  readonly masterSecret: secretsmanager.ISecret;
   readonly gameTable: dynamodb.ITable;
   readonly activityTable: dynamodb.ITable;
   readonly sessionsTable: dynamodb.ITable;
@@ -50,11 +48,6 @@ export class PermanentResources extends Construct {
       resourceName: AURORA_CLUSTER_ID,
       arnFormat: ArnFormat.COLON_RESOURCE_NAME,
     });
-    this.masterSecret = secretsmanager.Secret.fromSecretCompleteArn(
-      this,
-      'MasterSecret',
-      permanentOutput('Data', DATA_OUTPUT.auroraMasterSecretArn),
-    );
     this.gameTable = dynamodb.Table.fromTableName(this, 'GameTable', TABLE.game);
     this.activityTable = dynamodb.Table.fromTableName(this, 'ActivityTable', TABLE.activity);
     this.sessionsTable = dynamodb.Table.fromTableName(this, 'SessionsTable', TABLE.sessions);

@@ -4,41 +4,67 @@ import { expectTagged, templateOf } from './fixtures';
 const template = templateOf('Data');
 
 describe('Aurora', () => {
-  test('is protected, encrypted and backed up', () => {
-    template.hasResource('AWS::RDS::DBCluster', {
-      DeletionPolicy: 'Retain',
-      UpdateReplacePolicy: 'Retain',
-      Properties: {
-        Engine: 'aurora-postgresql',
-        StorageEncrypted: true,
-        DeletionProtection: true,
-        BackupRetentionPeriod: 7,
-        DatabaseInsightsMode: 'standard',
-      },
+  const cluster = () => {
+    const [resource] = Object.values(template.findResources('Custom::AuroraExpressCluster'));
+    return resource;
+  };
+
+  test('is created by a custom resource, because the free plan needs express configuration', () => {
+    template.resourceCountIs('AWS::RDS::DBCluster', 0);
+    template.resourceCountIs('Custom::AuroraExpressCluster', 1);
+  });
+
+  test('is kept when the stack or the resource goes away', () => {
+    expect(cluster()).toMatchObject({ DeletionPolicy: 'Retain', UpdateReplacePolicy: 'Retain' });
+  });
+
+  test('has a fixed identifier, because CI roles refer to it', () => {
+    expect(cluster().Properties.ClusterIdentifier).toBe('quizhub');
+  });
+
+  test('pauses at 0 ACU, scales to 4 ACU and keeps one day of point-in-time backups', () => {
+    expect(cluster().Properties).toMatchObject({
+      MinCapacity: '0',
+      MaxCapacity: '4',
+      SecondsUntilAutoPause: '300',
+      BackupRetentionDays: '1',
+      ReaderPromotionTier: '0',
     });
   });
 
-  test('uses IAM authentication and no proxy or secret rotation', () => {
-    template.hasResourceProperties('AWS::RDS::DBCluster', { EnableIAMDatabaseAuthentication: true });
+  test('may use every zone of the data subnets for its reader', () => {
+    expect(cluster().Properties.Zones).toBe('eu-central-1a,eu-central-1b,eu-central-1c');
+  });
+
+  test('is tagged for daily backups and as permanent', () => {
+    expect(cluster().Properties.Tags).toEqual(
+      expect.arrayContaining([
+        { Key: 'backup', Value: 'daily' },
+        { Key: 'lifetime', Value: 'permanent' },
+        { Key: 'project', Value: 'quizhub' },
+      ]),
+    );
+  });
+
+  test('has no master secret: the master user signs in with IAM', () => {
+    template.resourceCountIs('AWS::SecretsManager::Secret', 0);
     template.resourceCountIs('AWS::RDS::DBProxy', 0);
-    template.resourceCountIs('AWS::SecretsManager::RotationSchedule', 0);
   });
 
-  test('pauses at 0 ACU and scales to 4 ACU', () => {
-    template.hasResourceProperties('AWS::RDS::DBCluster', {
-      ServerlessV2ScalingConfiguration: { MinCapacity: 0, MaxCapacity: 4 },
-    });
-  });
-
-  test('has a writer and a failover reader in different zones', () => {
-    const instances = Object.values(template.findResources('AWS::RDS::DBInstance'));
-    expect(instances.map(({ Properties }) => Properties.AvailabilityZone).sort()).toEqual([
-      'eu-central-1a',
-      'eu-central-1b',
-    ]);
-    for (const { Properties, DeletionPolicy } of instances) {
-      expect(Properties).toMatchObject({ DBInstanceClass: 'db.serverless', PromotionTier: 0 });
-      expect(DeletionPolicy).toBe('Retain');
+  test('may only create and change its own cluster and instances', () => {
+    const statements = Object.values(template.findResources('AWS::IAM::Policy')).flatMap(
+      (policy) => policy.Properties.PolicyDocument.Statement,
+    );
+    const rdsStatements = statements.filter((statement: { Action: string | string[] }) =>
+      [statement.Action].flat().some((action) => action.startsWith('rds:')),
+    );
+    expect(rdsStatements.length).toBeGreaterThan(0);
+    for (const statement of rdsStatements) {
+      const actions = [statement.Action].flat();
+      const resources = JSON.stringify(statement.Resource);
+      if (actions.every((action: string) => action.startsWith('rds:Describe'))) continue;
+      expect(resources).toMatch(/cluster:quizhub|db:quizhub-\*|subgrp:|pg:default\.aurora-postgresql\*|og:default:aurora-postgresql-\*/);
+      expect(resources).not.toMatch(/db:\*/);
     }
   });
 
@@ -53,17 +79,6 @@ describe('Aurora', () => {
     template.hasResourceProperties('AWS::EC2::SecurityGroup', { SecurityGroupIngress: Match.absent() });
     template.resourceCountIs('AWS::EC2::SecurityGroupIngress', 0);
   });
-
-  test('is tagged for daily and continuous backups; its instances are not', () => {
-    expectTagged(template, 'AWS::RDS::DBCluster', { backup: 'daily', 'backup-continuous': 'enabled' });
-    for (const { Properties } of Object.values(template.findResources('AWS::RDS::DBInstance'))) {
-      expect(Properties.Tags.map(({ Key }: { Key: string }) => Key)).not.toContain('backup');
-    }
-  });
-});
-
-test('the cluster identifier is fixed, because CI roles refer to it', () => {
-  template.hasResourceProperties('AWS::RDS::DBCluster', { DBClusterIdentifier: 'quizhub' });
 });
 
 describe('DynamoDB', () => {
@@ -203,14 +218,7 @@ describe('media bucket', () => {
   });
 });
 
-test.each([
-  'AWS::RDS::DBCluster',
-  'AWS::RDS::DBInstance',
-  'AWS::DynamoDB::Table',
-  'AWS::S3::Bucket',
-  'AWS::SecretsManager::Secret',
-  'AWS::EC2::SecurityGroup',
-])('every %s is tagged lifetime=permanent', (type) => {
+test.each(['AWS::DynamoDB::Table', 'AWS::S3::Bucket', 'AWS::EC2::SecurityGroup'])('every %s is tagged lifetime=permanent', (type) => {
   expectTagged(template, type, { lifetime: 'permanent' });
 });
 

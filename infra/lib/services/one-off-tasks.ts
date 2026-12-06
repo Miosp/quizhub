@@ -2,6 +2,7 @@ import { Stack } from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
 import * as iam from 'aws-cdk-lib/aws-iam';
+import { AURORA_ADMIN_USER } from '../data-names';
 import { EnvironmentSettings } from './environments';
 import { RUNTIME_PLATFORM, containerLogs, repositoryImage } from './fargate-service';
 import { HTTPS_PORT, LoadBalancer } from './load-balancer';
@@ -60,8 +61,11 @@ export class OneOffTasks {
 
     this.taskDefinitions = {
       Migrate: task('Migrate', MIGRATE_SIZE, {
-        environment: { DB_HOST: permanent.databaseHost, DB_CA_FILE: props.databaseCaFile },
-        secrets: { DB_ADMIN_SECRET: ecs.Secret.fromSecretsManager(permanent.masterSecret) },
+        environment: {
+          DB_HOST: permanent.databaseHost,
+          DB_ADMIN_USER: AURORA_ADMIN_USER,
+          DB_CA_FILE: props.databaseCaFile,
+        },
         readonlyRootFilesystem: true,
       }),
       Loadgen: task('Loadgen', LOADGEN_SIZE, {
@@ -75,6 +79,12 @@ export class OneOffTasks {
         },
       }),
     };
+    this.taskDefinitions.Migrate.addToTaskRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['rds-db:connect'],
+        resources: [permanent.databaseUserArn(AURORA_ADMIN_USER)],
+      }),
+    );
     this.taskDefinitions.Loadgen.addToTaskRolePolicy(
       new iam.PolicyStatement({
         actions: ['s3:PutObject'],

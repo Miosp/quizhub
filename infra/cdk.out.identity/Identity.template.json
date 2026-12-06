@@ -1,0 +1,254 @@
+{
+ "Resources": {
+  "Hosts3EBB0FED": {
+   "Type": "AWS::Cognito::UserPool",
+   "Properties": {
+    "AccountRecoverySetting": {
+     "RecoveryMechanisms": [
+      {
+       "Name": "verified_email",
+       "Priority": 1
+      }
+     ]
+    },
+    "AdminCreateUserConfig": {
+     "AllowAdminCreateUserOnly": false
+    },
+    "AutoVerifiedAttributes": [
+     "email"
+    ],
+    "DeletionProtection": "ACTIVE",
+    "EmailVerificationMessage": "The verification code to your new account is {####}",
+    "EmailVerificationSubject": "Verify your new account",
+    "Policies": {
+     "SignInPolicy": {
+      "AllowedFirstAuthFactors": [
+       "PASSWORD",
+       "WEB_AUTHN"
+      ]
+     }
+    },
+    "Schema": [
+     {
+      "Mutable": true,
+      "Name": "email",
+      "Required": true
+     }
+    ],
+    "SmsVerificationMessage": "The verification code to your new account is {####}",
+    "UserPoolTags": {
+     "lifetime": "permanent",
+     "project": "quizhub"
+    },
+    "UserPoolTier": "ESSENTIALS",
+    "UsernameAttributes": [
+     "email"
+    ],
+    "UsernameConfiguration": {
+     "CaseSensitive": false
+    },
+    "VerificationMessageTemplate": {
+     "DefaultEmailOption": "CONFIRM_WITH_CODE",
+     "EmailMessage": "The verification code to your new account is {####}",
+     "EmailSubject": "Verify your new account",
+     "SmsMessage": "The verification code to your new account is {####}"
+    },
+    "WebAuthnRelyingPartyID": "auth.quizhub.ludwina.top"
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "Identity/Hosts/Resource"
+   }
+  },
+  "HostsDomain25B38B7F": {
+   "Type": "AWS::Cognito::UserPoolDomain",
+   "Properties": {
+    "CustomDomainConfig": {
+     "CertificateArn": "arn:aws:acm:us-east-1:066690795187:certificate/74bdf7a3-86e0-4cf9-bac5-f2be5247a0c6"
+    },
+    "Domain": "auth.quizhub.ludwina.top",
+    "ManagedLoginVersion": 2,
+    "UserPoolId": {
+     "Ref": "Hosts3EBB0FED"
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "Identity/Hosts/Domain/Resource"
+   }
+  },
+  "HostsAdminGroup2A73AD2F": {
+   "Type": "AWS::Cognito::UserPoolGroup",
+   "Properties": {
+    "GroupName": "admin",
+    "UserPoolId": {
+     "Ref": "Hosts3EBB0FED"
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "Identity/Hosts/AdminGroup/Resource"
+   }
+  },
+  "HostsWebClientB26D9186": {
+   "Type": "AWS::Cognito::UserPoolClient",
+   "Properties": {
+    "AccessTokenValidity": 60,
+    "AllowedOAuthFlows": [
+     "code"
+    ],
+    "AllowedOAuthFlowsUserPoolClient": true,
+    "AllowedOAuthScopes": [
+     "openid",
+     "email"
+    ],
+    "CallbackURLs": [
+     "https://play.quizhub.ludwina.top/auth/callback",
+     "http://localhost:5173/auth/callback"
+    ],
+    "EnableTokenRevocation": true,
+    "ExplicitAuthFlows": [
+     "ALLOW_USER_AUTH",
+     "ALLOW_REFRESH_TOKEN_AUTH"
+    ],
+    "GenerateSecret": false,
+    "IdTokenValidity": 60,
+    "LogoutURLs": [
+     "https://play.quizhub.ludwina.top/",
+     "http://localhost:5173/"
+    ],
+    "PreventUserExistenceErrors": "ENABLED",
+    "RefreshTokenValidity": 10080,
+    "SupportedIdentityProviders": [
+     "COGNITO"
+    ],
+    "TokenValidityUnits": {
+     "AccessToken": "minutes",
+     "IdToken": "minutes",
+     "RefreshToken": "minutes"
+    },
+    "UserPoolId": {
+     "Ref": "Hosts3EBB0FED"
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "Identity/Hosts/WebClient/Resource"
+   }
+  },
+  "Branding": {
+   "Type": "AWS::Cognito::ManagedLoginBranding",
+   "Properties": {
+    "ClientId": {
+     "Ref": "HostsWebClientB26D9186"
+    },
+    "UseCognitoProvidedValues": true,
+    "UserPoolId": {
+     "Ref": "Hosts3EBB0FED"
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "Identity/Branding"
+   }
+  },
+  "AuthAlias675B1A2A": {
+   "Type": "AWS::Route53::RecordSet",
+   "Properties": {
+    "AliasTarget": {
+     "DNSName": {
+      "Fn::GetAtt": [
+       "HostsDomain25B38B7F",
+       "CloudFrontDistribution"
+      ]
+     },
+     "HostedZoneId": {
+      "Fn::FindInMap": [
+       "AWSCloudFrontPartitionHostedZoneIdMap",
+       {
+        "Ref": "AWS::Partition"
+       },
+       "zoneId"
+      ]
+     }
+    },
+    "HostedZoneId": "Z07374902HGSPIBQOEWSD",
+    "Name": "auth.quizhub.ludwina.top.",
+    "Type": "A"
+   },
+   "Metadata": {
+    "aws:cdk:path": "Identity/AuthAlias/Resource"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/41UTW/bMAz9LdNxcL0t+wJyy7K0CNB1Qdz2UgwDI9EuG0U0KDpZGvi/D7LjrEV72Mn0o/jeM0lrlI++fsrfv4FdPLNufeZplR8KBbvOYBd/HyxXgZTzw01EWTD7u4MpEbQRXHgIZmxmRTG7up5PLguTmYi+LKgKN/UswMqjM2OVBjMTqQrzMPEEEaMZHwxugHyfbYf0FCIWGCIpbdGMS/ARMwON8i0KlftX6hSCA3ETVaFVox13mxmwlpugS7S8Rdmb8WjQWLAn2zGB97xDd04SddLo/TlYZenM1RDjjuXkPr2vcX+UbU/AEv2eQrUA0f3cmbF5azLj0KMSh4Wwok3RQCO44S34wYIRVKBg2l/ZtAxDg7Mh+M4boHB3MM0ROPLbJipv+mwy67roCjY4HEBRKsmC9kibmQ0EqNBdckXhFiV2pkbPhXvGk/yFcFO/VK8SfBJ7ztCVnAimnjDoKwwYUECxQCuoT8d8f+551w0glZyGzGk6CS2HdDrLQo+QujtlhxcCQf9theU6bULfDfB+BXZ9I36APFfc6AlIFU1dsyi6ucOgpPuF8JYcylBSC24xaPq22R+KisHiTKTbl3642C38Na8xLHHLtvM2JMFajLFL3oInR7o/EpN7DRUsBeP9y9TzhvctTsiPJwP+JhAcharNhBvFzx/zwyT9CeLuDuaRw7An0mFPFkdBqjSRrif/f7Sz1AsUqG2bLTFyIxZ7Y3VNoUrhz0brRtsssMP8Ib7bjr7kH9Ll8xCJzqQJShvMl/3zL1BQeGOZBAAA"
+   },
+   "Metadata": {
+    "aws:cdk:path": "Identity/CDKMetadata/Default"
+   }
+  }
+ },
+ "Mappings": {
+  "AWSCloudFrontPartitionHostedZoneIdMap": {
+   "aws": {
+    "zoneId": "Z2FDTNDATAQYW2"
+   },
+   "aws-cn": {
+    "zoneId": "Z3RFFRIM2A3IF5"
+   }
+  }
+ },
+ "Outputs": {
+  "UserPoolId": {
+   "Value": {
+    "Ref": "Hosts3EBB0FED"
+   }
+  },
+  "WebClientId": {
+   "Value": {
+    "Ref": "HostsWebClientB26D9186"
+   }
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

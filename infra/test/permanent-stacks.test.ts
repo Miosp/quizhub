@@ -1,6 +1,6 @@
 import { Stack } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
-import { ALL_DEPLOYED, HOSTED_ZONE_ID, actionsOf, identityStatements, synthStacks } from './fixtures';
+import { ALL_DEPLOYED, HOSTED_ZONE_ID, actionsOf, identityStatements, lambdaArtifacts, synthStacks } from './fixtures';
 
 const WITHOUT_INPUTS = ['Foundation', 'Network', 'Data', 'DataProtection'];
 const WITH_ZONE = [...WITHOUT_INPUTS, 'Certs', 'CertsEdge'];
@@ -13,7 +13,7 @@ const stacksOf = (scope: ReturnType<typeof synthStacks>) => scope.node.children.
 const stackNamed = (name: string) => app.node.findChild(name) as Stack;
 
 /** Stacks each stack may import from. */
-const ALLOWED_IMPORTS: Record<string, string[]> = { Data: ['Network'], DataProtection: ['Data'] };
+const ALLOWED_IMPORTS: Record<string, string[]> = { Data: ['Network'] };
 
 const importsOf = (stack: Stack) => {
   const json = JSON.stringify(Template.fromStack(stack).toJSON());
@@ -54,10 +54,18 @@ test.each(ALL.filter((name) => name !== 'Foundation'))('%s grants no wildcard ac
   }
 });
 
-test.each(ALL)('%s can be deployed', (name) => {
-  expect(Template.fromStack(stackNamed(name)).findParameters('*')).not.toHaveProperty(
-    'DeployBlockedMissingLambdaBinaries',
-  );
+const BLOCKER = 'DeployBlockedMissingLambdaBinaries';
+const AURORA_FUNCTIONS = ['aurora-cluster-event', 'aurora-cluster-complete'];
+
+test.each(ALL.filter((name) => name !== 'Data'))('%s can be deployed without Lambda binaries', (name) => {
+  expect(Template.fromStack(stackNamed(name)).findParameters('*')).not.toHaveProperty(BLOCKER);
+});
+
+test('Data needs the binaries of its cluster resource', () => {
+  const data = (artifacts?: string) =>
+    Template.fromStack(synthStacks(ALL_DEPLOYED, artifacts).node.findChild('Data') as Stack);
+  expect(data().findParameters('*')).toHaveProperty(BLOCKER);
+  expect(data(lambdaArtifacts(AURORA_FUNCTIONS)).findParameters('*')).not.toHaveProperty(BLOCKER);
 });
 
 test('permanent stacks never refer to per-session stacks', () => {

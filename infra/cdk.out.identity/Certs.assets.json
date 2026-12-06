@@ -1,0 +1,21 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "bb34060b71010640b4211754528e59dccc3218b15c30c2c4d1b094db8dd63ec9": {
+      "displayName": "Certs Template",
+      "source": {
+        "path": "Certs.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "066690795187-eu-central-1-8cf50ca4": {
+          "bucketName": "cdk-hnb659fds-assets-066690795187-eu-central-1",
+          "objectKey": "bb34060b71010640b4211754528e59dccc3218b15c30c2c4d1b094db8dd63ec9.json",
+          "region": "eu-central-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::066690795187:role/cdk-hnb659fds-file-publishing-role-066690795187-eu-central-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

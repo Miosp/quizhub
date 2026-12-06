@@ -14,7 +14,6 @@ export const DATA_OUTPUT = {
   auroraSecurityGroupId: 'AuroraSecurityGroupId',
   auroraEndpoint: 'AuroraEndpoint',
   auroraResourceId: 'AuroraResourceId',
-  auroraMasterSecretArn: 'AuroraMasterSecretArn',
   mediaBucketName: 'MediaBucketName',
 } as const;
 
