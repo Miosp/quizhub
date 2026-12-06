@@ -41,6 +41,55 @@ test('the pool can be created without passkeys before its domain exists', () => 
   });
 });
 
+describe('email', () => {
+  const identityWith = (mailFromOwnDomain: boolean) => {
+    const app = new App({ context: featureFlags });
+    addPermanentStacks(app, { ...CONFIG, deployed: ALL_DEPLOYED, mailFromOwnDomain });
+    return Template.fromStack(app.node.findChild('Identity') as Stack);
+  };
+
+  test('the domain is an SES identity signed with DKIM and its own MAIL FROM domain', () => {
+    template.hasResourceProperties('AWS::SES::EmailIdentity', {
+      EmailIdentity: 'quizhub.ludwina.top',
+      MailFromAttributes: { MailFromDomain: 'mail.quizhub.ludwina.top' },
+    });
+    const cnames = template.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'CNAME' } });
+    expect(Object.keys(cnames).length).toBeGreaterThanOrEqual(3);
+    template.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'mail.quizhub.ludwina.top.', Type: 'MX' });
+    template.hasResourceProperties('AWS::Route53::RecordSet', {
+      Name: '_dmarc.quizhub.ludwina.top.',
+      Type: 'TXT',
+      ResourceRecords: [Match.stringLikeRegexp('v=DMARC1')],
+    });
+  });
+
+  test('the verification message names QuizHub and contains the code', () => {
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      VerificationMessageTemplate: {
+        DefaultEmailOption: 'CONFIRM_WITH_CODE',
+        EmailSubject: Match.stringLikeRegexp('QuizHub'),
+        EmailMessage: Match.stringLikeRegexp('\\{####\\}'),
+      },
+    });
+  });
+
+  test('Cognito sends from its own address until SES may send to anyone', () => {
+    identityWith(false).hasResourceProperties('AWS::Cognito::UserPool', {
+      EmailConfiguration: { EmailSendingAccount: 'COGNITO_DEFAULT' },
+    });
+  });
+
+  test('with SES production access, mail comes from the project domain', () => {
+    identityWith(true).hasResourceProperties('AWS::Cognito::UserPool', {
+      EmailConfiguration: {
+        EmailSendingAccount: 'DEVELOPER',
+        From: 'QuizHub <no-reply@quizhub.ludwina.top>',
+        SourceArn: Match.stringLikeRegexp('identity/quizhub.ludwina.top'),
+      },
+    });
+  });
+});
+
 test('custom domain uses Managed Login v2 and the edge certificate', () => {
   template.hasResource('AWS::Cognito::UserPoolDomain', {
     DeletionPolicy: 'Retain',

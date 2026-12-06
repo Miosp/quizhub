@@ -44,6 +44,11 @@ export interface ProjectConfig {
    * so it stays off until the binary exists.
    */
   readonly restoreValidator: boolean;
+  /**
+   * Whether Cognito sends mail through SES from the project domain. SES delivers only to verified
+   * addresses until the account has production access, so this stays off until then.
+   */
+  readonly mailFromOwnDomain: boolean;
 }
 
 export const PROJECT_TAG = 'quizhub';
@@ -67,4 +72,5 @@ export const CONFIG: ProjectConfig = {
   },
   passkeys: true,
   restoreValidator: false,
+  mailFromOwnDomain: false,
 };

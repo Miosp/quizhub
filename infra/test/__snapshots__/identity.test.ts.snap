@@ -71,6 +71,18 @@ exports[`template snapshot 1`] = `
       "Type": "AWS::Cognito::ManagedLoginBranding",
       "UpdateReplacePolicy": "Retain",
     },
+    "Dmarc65510571": {
+      "Properties": {
+        "HostedZoneId": "Z0000000000000000000",
+        "Name": "_dmarc.quizhub.ludwina.top.",
+        "ResourceRecords": [
+          ""v=DMARC1; p=none;"",
+        ],
+        "TTL": "1800",
+        "Type": "TXT",
+      },
+      "Type": "AWS::Route53::RecordSet",
+    },
     "Hosts3EBB0FED": {
       "DeletionPolicy": "Retain",
       "Properties": {
@@ -89,8 +101,11 @@ exports[`template snapshot 1`] = `
           "email",
         ],
         "DeletionProtection": "ACTIVE",
-        "EmailVerificationMessage": "The verification code to your new account is {####}",
-        "EmailVerificationSubject": "Verify your new account",
+        "EmailConfiguration": {
+          "EmailSendingAccount": "COGNITO_DEFAULT",
+        },
+        "EmailVerificationMessage": "Hello,<br><br>your QuizHub verification code is <strong>{####}</strong>.<br><br>Enter it on the page that asked for it. If you did not ask for a code, you can ignore this message.<br><br>QuizHub",
+        "EmailVerificationSubject": "Your QuizHub verification code",
         "Policies": {
           "SignInPolicy": {
             "AllowedFirstAuthFactors": [
@@ -119,8 +134,8 @@ exports[`template snapshot 1`] = `
         },
         "VerificationMessageTemplate": {
           "DefaultEmailOption": "CONFIRM_WITH_CODE",
-          "EmailMessage": "The verification code to your new account is {####}",
-          "EmailSubject": "Verify your new account",
+          "EmailMessage": "Hello,<br><br>your QuizHub verification code is <strong>{####}</strong>.<br><br>Enter it on the page that asked for it. If you did not ask for a code, you can ignore this message.<br><br>QuizHub",
+          "EmailSubject": "Your QuizHub verification code",
           "SmsMessage": "The verification code to your new account is {####}",
         },
         "WebAuthnRelyingPartyID": "auth.quizhub.ludwina.top",
@@ -197,6 +212,111 @@ exports[`template snapshot 1`] = `
       },
       "Type": "AWS::Cognito::UserPoolClient",
       "UpdateReplacePolicy": "Retain",
+    },
+    "MailIdentity4365A1C5": {
+      "Properties": {
+        "EmailIdentity": "quizhub.ludwina.top",
+        "MailFromAttributes": {
+          "MailFromDomain": "mail.quizhub.ludwina.top",
+        },
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::SES::EmailIdentity",
+    },
+    "MailIdentityDkimDnsToken15D1ED014": {
+      "Properties": {
+        "HostedZoneId": "Z0000000000000000000",
+        "Name": {
+          "Fn::GetAtt": [
+            "MailIdentity4365A1C5",
+            "DkimDNSTokenName1",
+          ],
+        },
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "MailIdentity4365A1C5",
+              "DkimDNSTokenValue1",
+            ],
+          },
+        ],
+        "TTL": "1800",
+        "Type": "CNAME",
+      },
+      "Type": "AWS::Route53::RecordSet",
+    },
+    "MailIdentityDkimDnsToken2F354C01F": {
+      "Properties": {
+        "HostedZoneId": "Z0000000000000000000",
+        "Name": {
+          "Fn::GetAtt": [
+            "MailIdentity4365A1C5",
+            "DkimDNSTokenName2",
+          ],
+        },
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "MailIdentity4365A1C5",
+              "DkimDNSTokenValue2",
+            ],
+          },
+        ],
+        "TTL": "1800",
+        "Type": "CNAME",
+      },
+      "Type": "AWS::Route53::RecordSet",
+    },
+    "MailIdentityDkimDnsToken3FB1BE430": {
+      "Properties": {
+        "HostedZoneId": "Z0000000000000000000",
+        "Name": {
+          "Fn::GetAtt": [
+            "MailIdentity4365A1C5",
+            "DkimDNSTokenName3",
+          ],
+        },
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "MailIdentity4365A1C5",
+              "DkimDNSTokenValue3",
+            ],
+          },
+        ],
+        "TTL": "1800",
+        "Type": "CNAME",
+      },
+      "Type": "AWS::Route53::RecordSet",
+    },
+    "MailIdentityMailFromMxRecord2ECD81AE": {
+      "Properties": {
+        "HostedZoneId": "Z0000000000000000000",
+        "Name": "mail.quizhub.ludwina.top.",
+        "ResourceRecords": [
+          "10 feedback-smtp.eu-central-1.amazonses.com",
+        ],
+        "TTL": "1800",
+        "Type": "MX",
+      },
+      "Type": "AWS::Route53::RecordSet",
+    },
+    "MailIdentityMailFromTxtRecord786818AD": {
+      "Properties": {
+        "HostedZoneId": "Z0000000000000000000",
+        "Name": "mail.quizhub.ludwina.top.",
+        "ResourceRecords": [
+          ""v=spf1 include:amazonses.com ~all"",
+        ],
+        "TTL": "1800",
+        "Type": "TXT",
+      },
+      "Type": "AWS::Route53::RecordSet",
     },
   },
   "Rules": {
