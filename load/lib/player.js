@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { sleep } from 'k6';
 import { Counter } from 'k6/metrics';
-import { BASE_URL, ORIGIN_HEADERS } from './settings.js';
+import { BASE_URL, FORM_HEADERS, ORIGIN_HEADERS } from './settings.js';
 import { countZone } from './zones.js';
 
 const OK = 200;
@@ -36,7 +36,7 @@ export const join = (pin, nickname) => {
   retryWhileBusy(() => http.get(url, { tags: { name: 'join page' } }));
   const response = retryWhileBusy(() =>
     http.post(url, { nickname }, {
-      headers: ORIGIN_HEADERS,
+      headers: FORM_HEADERS,
       redirects: 0,
       responseCallback: joinResponses,
       tags: { name: 'join' },

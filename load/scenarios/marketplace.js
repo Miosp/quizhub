@@ -1,6 +1,6 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { BASE_URL, ORIGIN_HEADERS, positiveInteger } from '../lib/settings.js';
+import { BASE_URL, FORM_HEADERS, positiveInteger } from '../lib/settings.js';
 import { countZone } from '../lib/zones.js';
 
 export { handleSummary } from '../lib/results.js';
@@ -25,7 +25,7 @@ const pick = (items) => items[Math.floor(Math.random() * items.length)];
 /** Copying needs a signed-in host; without HOST_SESSION the visitors only browse. */
 const copy = (templateId) => {
   const response = http.post(`${BASE_URL}/marketplace/${templateId}?/copy`, {}, {
-    headers: ORIGIN_HEADERS,
+    headers: FORM_HEADERS,
     cookies: { [SESSION_COOKIE]: __ENV.HOST_SESSION },
     redirects: 0,
     responseCallback: http.expectedStatuses(200, 303, 409),

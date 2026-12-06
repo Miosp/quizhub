@@ -6,6 +6,9 @@ const PUBLIC_ORIGIN = __ENV.PUBLIC_ORIGIN || BASE_URL;
 
 export const ORIGIN_HEADERS = { Origin: PUBLIC_ORIGIN };
 
+/** Form posts that ask for HTML get a real redirect; otherwise SvelteKit answers 200 with the action result as JSON. */
+export const FORM_HEADERS = { ...ORIGIN_HEADERS, Accept: 'text/html' };
+
 export const positiveInteger = (name, fallback) => {
   const value = Number(__ENV[name] || fallback);
   if (!Number.isInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer`);
