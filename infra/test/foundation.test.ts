@@ -11,6 +11,7 @@ const EXPECTED_TRUSTED_SUBJECTS: Record<string, string[]> = {
   'quizhub-gh-images': [`${SUBJECT_PREFIX}:environment:aws-build`],
   'quizhub-gh-deploy': [`${SUBJECT_PREFIX}:environment:aws-dev`, `${SUBJECT_PREFIX}:environment:aws-demo`],
   'quizhub-gh-permanent': [`${SUBJECT_PREFIX}:environment:aws-permanent`],
+  'quizhub-gh-diff': [`${SUBJECT_PREFIX}:environment:aws-permanent-diff`],
   'quizhub-gh-destroy': [`${SUBJECT_PREFIX}:environment:aws-nightly`],
 };
 
@@ -134,6 +135,14 @@ describe('IAM', () => {
     },
   );
 
+  test('gh-diff may only assume the CDK lookup roles, which read', () => {
+    const statements = statementsOfRole('quizhub-gh-diff');
+    expect(statements.flatMap(actionsOf)).toEqual(['sts:AssumeRole']);
+    expect([statements[0].Resource].flat().sort()).toEqual(
+      CDK_BOOTSTRAP_ROLE_ARNS.filter((arn) => arn.includes('-lookup-role-')).sort(),
+    );
+  });
+
   test('gh-images cannot assume other roles', () => {
     const actions = statementsOfRole('quizhub-gh-images').flatMap(actionsOf);
     expect(actions.length).toBeGreaterThan(0);
@@ -182,6 +191,13 @@ describe('permissions besides the CDK bootstrap roles', () => {
       actionsOf(statement).includes('iam:PassRole'),
     );
     expect(pass).toMatchObject({ Condition: { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } } });
+  });
+
+  test('gh-permanent can raise the database capacity again for a running environment', () => {
+    expect(grantsOf('quizhub-gh-permanent')).toEqual({
+      'rds:DescribeDBClusters,rds:ModifyDBCluster': [AURORA],
+      'cloudformation:DescribeStacks': [`arn:aws:cloudformation:eu-central-1:${ACCOUNT}:stack/Services-*/*`],
+    });
   });
 
   test('gh-destroy can reset the database capacity and delete configuration versions', () => {

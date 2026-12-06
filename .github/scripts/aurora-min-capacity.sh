@@ -1,10 +1,35 @@
 #!/usr/bin/env bash
-# Usage: aurora-min-capacity.sh <ACU>
+# Sets the minimum Aurora capacity that the running environment needs, outside the Data stack.
+# Usage: aurora-min-capacity.sh <dev|demo|none>
+#        aurora-min-capacity.sh running   (whichever environment is up, for after a Data deploy)
 set -euo pipefail
 
 readonly CLUSTER=quizhub
 readonly MAX_CAPACITY=4
-min_capacity=$1
+# A demo must not wait for the database to resume; dev may.
+readonly DEMO_MIN_CAPACITY=0.5
+readonly IDLE_MIN_CAPACITY=0
+
+environment=$1
+if [[ $environment == running ]]; then
+  if status=$(aws cloudformation describe-stacks --stack-name Services-demo 2>&1); then
+    environment=demo
+  elif [[ $status == *"does not exist"* ]]; then
+    environment=none
+  else
+    echo "$status" >&2
+    exit 1
+  fi
+fi
+
+case "$environment" in
+  demo) min_capacity=$DEMO_MIN_CAPACITY ;;
+  dev | none) min_capacity=$IDLE_MIN_CAPACITY ;;
+  *)
+    echo "unknown environment: $environment" >&2
+    exit 2
+    ;;
+esac
 
 current=$(aws rds describe-db-clusters --db-cluster-identifier "$CLUSTER" \
   --query 'DBClusters[0].ServerlessV2ScalingConfiguration.MinCapacity' --output text)

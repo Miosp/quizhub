@@ -42,6 +42,14 @@ exports[`template snapshot 1`] = `
         ],
       },
     },
+    "ghdiffarn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ghdiffB83368EC",
+          "Arn",
+        ],
+      },
+    },
     "ghimagesarn": {
       "Value": {
         "Fn::GetAtt": [
@@ -549,6 +557,64 @@ exports[`template snapshot 1`] = `
       },
       "Type": "AWS::IAM::Policy",
     },
+    "ghdiffB83368EC": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": [
+                    "repo:Miosp@30725330/quizhub@1473746680:environment:aws-permanent-diff",
+                  ],
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": {
+                  "Ref": "GithubOidc86785739",
+                },
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "RoleName": "quizhub-gh-diff",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ghdiffDefaultPolicy2133145F": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-eu-central-1",
+                "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-us-east-1",
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ghdiffDefaultPolicy2133145F",
+        "Roles": [
+          {
+            "Ref": "ghdiffB83368EC",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
     "ghimagesDefaultPolicyEF915910": {
       "Properties": {
         "PolicyDocument": {
@@ -672,6 +738,19 @@ exports[`template snapshot 1`] = `
                 "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-eu-central-1",
                 "arn:aws:iam::066690795187:role/cdk-hnb659fds-lookup-role-066690795187-us-east-1",
               ],
+            },
+            {
+              "Action": [
+                "rds:DescribeDBClusters",
+                "rds:ModifyDBCluster",
+              ],
+              "Effect": "Allow",
+              "Resource": "arn:aws:rds:eu-central-1:066690795187:cluster:quizhub",
+            },
+            {
+              "Action": "cloudformation:DescribeStacks",
+              "Effect": "Allow",
+              "Resource": "arn:aws:cloudformation:eu-central-1:066690795187:stack/Services-*/*",
             },
           ],
           "Version": "2012-10-17",

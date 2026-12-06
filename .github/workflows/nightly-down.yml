@@ -37,7 +37,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - name: Let the database pause again
         if: ${{ !cancelled() }}
-        run: .github/scripts/aurora-min-capacity.sh 0
+        run: .github/scripts/aurora-min-capacity.sh none
       - name: Destroy every per-session stack
         if: ${{ !cancelled() }}
         working-directory: infra

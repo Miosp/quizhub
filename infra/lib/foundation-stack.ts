@@ -31,6 +31,7 @@ export const GITHUB_ROLE_ENVIRONMENTS = {
   'gh-images': ['aws-build'],
   'gh-deploy': ['aws-dev', 'aws-demo'],
   'gh-permanent': ['aws-permanent'],
+  'gh-diff': ['aws-permanent-diff'],
   'gh-destroy': ['aws-nightly'],
 } as const;
 
@@ -106,6 +107,7 @@ export class FoundationStack extends Stack {
       'gh-images': githubRole('gh-images'),
       'gh-deploy': githubRole('gh-deploy'),
       'gh-permanent': githubRole('gh-permanent'),
+      'gh-diff': githubRole('gh-diff'),
       'gh-destroy': githubRole('gh-destroy'),
     };
 
@@ -135,6 +137,23 @@ export class FoundationStack extends Stack {
     this.grantDeploy(this.roles['gh-deploy']);
     this.grantAuroraCapacity(this.roles['gh-deploy']);
     this.grantAuroraCapacity(this.roles['gh-destroy']);
+    // A Data deploy resets the minimum that a running demo raised, so the workflow raises it again.
+    this.grantAuroraCapacity(this.roles['gh-permanent']);
+    this.roles['gh-permanent'].addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['cloudformation:DescribeStacks'],
+        resources: [`arn:aws:cloudformation:${this.region}:${this.account}:stack/Services-*/*`],
+      }),
+    );
+    // Shows the changes before anybody approves them, so it may only read.
+    this.roles['gh-diff'].addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['sts:AssumeRole'],
+        resources: [config.region, config.edgeRegion].map(
+          (region) => `arn:aws:iam::${this.account}:role/cdk-${CDK_BOOTSTRAP_QUALIFIER}-lookup-role-${this.account}-${region}`,
+        ),
+      }),
+    );
     // Running executions are stopped before their services disappear.
     const stateMachineArns = (resource: string, suffix: string) =>
       [GAME_LOOP_ID, PUBLISH_TEMPLATE_ID].map(

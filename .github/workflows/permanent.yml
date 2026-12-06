@@ -18,10 +18,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Shows what would change before anybody approves the deployment. The deployment uses this assembly, so
+  # it deploys exactly what was shown.
+  diff:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 55
-    environment: aws-permanent
+    timeout-minutes: 30
+    environment: aws-permanent-diff
     env:
       AWS_REGION: eu-central-1
       STACK: ${{ inputs.stack }}
@@ -39,9 +41,47 @@ jobs:
         run: services/build-lambdas.sh
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
         with:
+          role-to-assume: arn:aws:iam::066690795187:role/quizhub-gh-diff
+          aws-region: ${{ env.AWS_REGION }}
+      # A template diff only needs the read-only lookup role.
+      - run: npx cdk diff "$STACK" --exclusively --method=template --output cdk.out
+        working-directory: infra
+      # Artifacts lose the executable bit, which the Lambda binaries in the assembly need.
+      - run: tar -czf cdk.out.tgz -C infra cdk.out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: assembly-${{ github.run_id }}
+          path: cdk.out.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: diff
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 55
+    environment: aws-permanent
+    env:
+      AWS_REGION: eu-central-1
+      STACK: ${{ inputs.stack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+        working-directory: infra
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: assembly-${{ github.run_id }}
+      - run: tar -xzf cdk.out.tgz -C infra
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        with:
           role-to-assume: arn:aws:iam::066690795187:role/quizhub-gh-permanent
           aws-region: ${{ env.AWS_REGION }}
-      - run: npx cdk diff "$STACK" --exclusively
+      - run: npx cdk deploy "$STACK" --exclusively --app cdk.out --require-approval never
         working-directory: infra
-      - run: npx cdk deploy "$STACK" --exclusively --require-approval never
-        working-directory: infra
+      - name: Raise the database minimum again for a running demo
+        if: ${{ inputs.stack == 'Data' }}
+        run: .github/scripts/aurora-min-capacity.sh running
