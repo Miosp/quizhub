@@ -21,7 +21,7 @@ docker buildx build --platform linux/arm64 --target game -t game .   # also libr
 ```
 
 On other hosts `build-lambdas.sh` cross-compiles with [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild),
-which needs Zig and the Rust standard library for `aarch64-unknown-linux-musl`. On x86-64, `--platform linux/amd64`
+which needs Zig, jq and the Rust standard library for `aarch64-unknown-linux-musl`. CI builds on arm64. On x86-64, `--platform linux/amd64`
 checks that an image builds; the output does not run on AWS.
 
 Images run as user 65532 and listen on port 8080. `DB_CA_FILE` is preset to the Amazon RDS certificate bundle in the

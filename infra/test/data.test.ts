@@ -69,16 +69,19 @@ describe('Aurora', () => {
   });
 
   test('may put its cluster and the writer that express configuration creates in the VPC', () => {
-    const statements = Object.values(template.findResources('AWS::IAM::Policy')).flatMap(
-      (policy) => policy.Properties.PolicyDocument.Statement,
-    );
+    const statements = Object.values(template.findResources('AWS::IAM::Policy'))
+      .filter((policy) => JSON.stringify(policy.Properties.Roles).includes('AuroraIsCompleteRole'))
+      .flatMap((policy) => policy.Properties.PolicyDocument.Statement);
     const granted = (action: string, resource: RegExp) =>
       statements.some(
-        (statement: { Action: string | string[]; Resource: unknown }) =>
-          [statement.Action].flat().includes(action) && resource.test(JSON.stringify(statement.Resource)),
+        (statement: { Effect: string; Action: string | string[]; Resource: unknown }) =>
+          statement.Effect === 'Allow' &&
+          [statement.Action].flat().includes(action) &&
+          [statement.Resource].flat().some((arn) => resource.test(JSON.stringify(arn))),
       );
     expect(granted('rds:EnableVpcNetworking', /cluster:quizhub"/)).toBe(true);
     expect(granted('rds:EnableInternetAccessGateway', /cluster:quizhub"/)).toBe(true);
+    expect(granted('rds:CreateDBCluster', /cluster:quizhub"/)).toBe(true);
     expect(granted('rds:CreateDBCluster', /db:quizhub-\*/)).toBe(true);
   });
 
