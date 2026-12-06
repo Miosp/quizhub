@@ -12,14 +12,16 @@ readonly IDLE_MIN_CAPACITY=0
 
 environment=$1
 if [[ $environment == running ]]; then
-  if status=$(aws cloudformation describe-stacks --stack-name Services-demo 2>&1); then
-    environment=demo
-  elif [[ $status == *"does not exist"* ]]; then
-    environment=none
-  else
-    echo "$status" >&2
-    exit 1
+  if ! status=$(aws cloudformation describe-stacks --stack-name Services-demo \
+    --query 'Stacks[0].StackStatus' --output text 2>&1); then
+    [[ $status == *"does not exist"* ]] || { echo "$status" >&2; exit 1; }
+    status=DELETE_COMPLETE
   fi
+  # A stack whose creation failed or that is being deleted runs no services.
+  case "$status" in
+    CREATE_FAILED | ROLLBACK_* | DELETE_*) environment=none ;;
+    *) environment=demo ;;
+  esac
 fi
 
 case "$environment" in

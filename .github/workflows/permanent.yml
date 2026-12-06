@@ -52,7 +52,8 @@ jobs:
         with:
           name: assembly-${{ github.run_id }}
           path: cdk.out.tgz
-          retention-days: 1
+          # As long as an approval may wait.
+          retention-days: 30
           if-no-files-found: error
 
   deploy:
@@ -83,5 +84,6 @@ jobs:
       - run: npx cdk deploy "$STACK" --exclusively --app cdk.out --require-approval never
         working-directory: infra
       - name: Raise the database minimum again for a running demo
-        if: ${{ inputs.stack == 'Data' }}
+        # Also after a failed deploy, which may have lowered the minimum before it failed.
+        if: ${{ !cancelled() && inputs.stack == 'Data' }}
         run: .github/scripts/aurora-min-capacity.sh running
