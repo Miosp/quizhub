@@ -17,6 +17,8 @@ export interface GameLoopProps {
   readonly serviceNames: readonly string[];
   readonly minTasks: number;
   readonly gameMinTasks: number;
+  /** Players reach the game through these targets, so the game waits until enough of them are healthy. */
+  readonly webTargetGroupArn: string;
 }
 
 const NOW = '$string($millis())';
@@ -125,11 +127,23 @@ export const gameLoopDefinition = (props: GameLoopProps) => {
       },
       Output: {},
       Catch: [catchAll('AwaitStart')],
+      Next: 'CheckTargets',
+    },
+    // A running task gets traffic only after the load balancer's health checks pass.
+    CheckTargets: {
+      ...sdkCall('aws-sdk:elasticloadbalancingv2:describeTargetHealth', { TargetGroupArn: props.webTargetGroupArn }),
+      Assign: {
+        healthy: jsonata(
+          `$count($states.result.TargetHealthDescriptions[TargetHealth.State = 'healthy']) >= ${props.gameMinTasks}`,
+        ),
+      },
+      Output: {},
+      Catch: [catchAll('AwaitStart')],
       Next: 'IsCapacityReady',
     },
     IsCapacityReady: {
       Type: 'Choice',
-      Choices: [{ Condition: jsonata(`$ready or $polls >= ${CAPACITY_MAX_POLLS}`), Next: 'AwaitStart' }],
+      Choices: [{ Condition: jsonata(`($ready and $healthy) or $polls >= ${CAPACITY_MAX_POLLS}`), Next: 'AwaitStart' }],
       Default: 'WaitForCapacity',
     },
     WaitForCapacity: { Type: 'Wait', Seconds: CAPACITY_POLL_SECONDS, Next: 'CheckCapacity' },

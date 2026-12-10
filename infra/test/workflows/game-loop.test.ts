@@ -1,4 +1,4 @@
-import { GAME_LOOP, GAME_MIN_TASKS, MIN_TASKS, SERVICES } from './definitions';
+import { GAME_LOOP, GAME_MIN_TASKS, MIN_TASKS, SERVICES, WEB_TARGET_GROUP_ARN } from './definitions';
 import { EXECUTION_ID, Execution, StateError, TaskCall, TaskHandler, simulate } from './simulator';
 
 const GAME_ID = 'b0c1';
@@ -13,6 +13,13 @@ const event = (questionCount = QUESTIONS) => ({
 });
 
 const READY = { Services: SERVICES.map(() => ({ RunningCount: GAME_MIN_TASKS })) };
+const targets = (healthy: number, other = 0) => ({
+  TargetHealthDescriptions: [
+    ...Array.from({ length: healthy }, () => ({ TargetHealth: { State: 'healthy' } })),
+    ...Array.from({ length: other }, () => ({ TargetHealth: { State: 'initial' } })),
+  ],
+});
+const HEALTHY = targets(GAME_MIN_TASKS);
 
 const ALONE = { Executions: [{ ExecutionArn: EXECUTION_ID }] };
 const NOT_ALONE = { Executions: [...ALONE.Executions, { ExecutionArn: `${EXECUTION_ID}-other` }] };
@@ -27,6 +34,7 @@ const handler =
       const override = overrides[call.state];
       if (override) return override(call, counts[call.state]);
       if (call.state === 'CheckCapacity') return READY;
+      if (call.state === 'CheckTargets') return HEALTHY;
       if (call.state === 'CheckOtherGames') return ALONE;
       if (['OpenQuestion', 'CloseQuestion'].includes(call.state)) throw new StateError('States.Timeout');
       return {};
@@ -176,6 +184,20 @@ test('waits for the capacity, but not forever', async () => {
   expect(never.status).toBe('SUCCEEDED');
 });
 
+test('waits until the load balancer sends traffic to the new web tasks', async () => {
+  const starting = targets(GAME_MIN_TASKS - 1, 1);
+  const execution = await simulate(
+    GAME_LOOP,
+    event(),
+    handler({ CheckTargets: (_, count) => (count < 3 ? starting : HEALTHY) }),
+  );
+  expect(callsOf(execution, 'CheckTargets').map(({ args }) => args.TargetGroupArn)).toEqual(
+    Array(3).fill(WEB_TARGET_GROUP_ARN),
+  );
+  expect(callsOf(execution, 'CheckCapacity')).toHaveLength(3);
+  expect(execution.status).toBe('SUCCEEDED');
+});
+
 test.each([
   ['the host never starts', { AwaitStart: fail('States.Timeout') }],
   ['scoring keeps failing', { ScoreRound: fail('HandlerError') }],
@@ -207,7 +229,7 @@ test.each(['AbortGame', 'EmitGameAborted'])('capacity is restored even if %s fai
   expectRestored(execution);
 });
 
-test.each(['RaiseMinimum', 'CheckCapacity'])('the game is played when %s fails', async (state) => {
+test.each(['RaiseMinimum', 'CheckCapacity', 'CheckTargets'])('the game is played when %s fails', async (state) => {
   const execution = await simulate(GAME_LOOP, event(), handler({ [state]: fail(API_ERROR) }));
   expect(execution.status).toBe('SUCCEEDED');
   expect(eventsOf(execution)).toEqual(['GameFinished']);

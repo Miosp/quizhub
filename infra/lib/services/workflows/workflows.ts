@@ -19,6 +19,7 @@ export interface WorkflowsProps {
   readonly cluster: ecs.ICluster;
   readonly messaging: Messaging;
   readonly functions: Functions;
+  readonly webTargetGroupArn: string;
 }
 
 export class Workflows extends Construct {
@@ -38,6 +39,7 @@ export class Workflows extends Construct {
       serviceNames: PLAY_SERVICE_NAMES,
       minTasks: settings.playMinTasks,
       gameMinTasks: settings.gameMinTasks,
+      webTargetGroupArn: props.webTargetGroupArn,
     }));
     this.allow(this.gameLoop, ['dynamodb:UpdateItem'], [permanent.gameTable.tableArn]);
     // Application Auto Scaling changes the service on behalf of the caller.
@@ -65,6 +67,8 @@ export class Workflows extends Construct {
       ],
     );
     this.allow(this.gameLoop, ['cloudwatch:DescribeAlarms'], ['*']);
+    // Load balancer descriptions cannot be limited to a resource.
+    this.allow(this.gameLoop, ['elasticloadbalancing:DescribeTargetHealth'], ['*']);
     // By name prefix, because the state machine itself depends on this policy.
     this.allow(
       this.gameLoop,

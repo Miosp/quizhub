@@ -1,4 +1,4 @@
-import { Annotations, ArnFormat, CfnOutput, Duration, Stack, StackProps, Tags } from 'aws-cdk-lib';
+import { Annotations, ArnFormat, CfnOutput, Duration, Lazy, Stack, StackProps, Tags } from 'aws-cdk-lib';
 import * as cloudmap from 'aws-cdk-lib/aws-servicediscovery';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
@@ -93,6 +93,8 @@ export class ServicesStack extends Stack {
       cluster,
       messaging: this.messaging,
       functions,
+      // The target group comes with the web service, which needs the state machines first.
+      webTargetGroupArn: Lazy.string({ produce: () => this.targetGroupArn }),
     });
     new EventRules(this, 'EventRules', {
       messaging: this.messaging,

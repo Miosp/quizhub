@@ -6,6 +6,7 @@ const lambdaArn = (name: string) => `arn:aws:lambda:eu-central-1:123456789012:fu
 export const SERVICES = ['web', 'game', 'library', 'hosts'];
 export const MIN_TASKS = 3;
 export const GAME_MIN_TASKS = 6;
+export const WEB_TARGET_GROUP_ARN = 'arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/web/1';
 
 export const GAME_LOOP = gameLoopDefinition({
   gameTableName: 'game',
@@ -15,6 +16,7 @@ export const GAME_LOOP = gameLoopDefinition({
   serviceNames: SERVICES,
   minTasks: MIN_TASKS,
   gameMinTasks: GAME_MIN_TASKS,
+  webTargetGroupArn: WEB_TARGET_GROUP_ARN,
 });
 
 export const PUBLISH_TEMPLATE = publishTemplateDefinition({
