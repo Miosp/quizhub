@@ -66,5 +66,5 @@ export const CONFIG: ProjectConfig = {
     playCertificateArn: 'arn:aws:acm:us-east-1:066690795187:certificate/0f0ac2ba-db82-4759-8bb9-1cd7b6c9ca69',
   },
   passkeys: true,
-  mailFromOwnDomain: false,
+  mailFromOwnDomain: true,
 };

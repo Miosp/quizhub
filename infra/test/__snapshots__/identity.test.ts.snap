@@ -85,6 +85,14 @@ exports[`template snapshot 1`] = `
     },
     "Hosts3EBB0FED": {
       "DeletionPolicy": "Retain",
+      "DependsOn": [
+        "MailIdentityDkimDnsToken15D1ED014",
+        "MailIdentityDkimDnsToken2F354C01F",
+        "MailIdentityDkimDnsToken3FB1BE430",
+        "MailIdentityMailFromMxRecord2ECD81AE",
+        "MailIdentityMailFromTxtRecord786818AD",
+        "MailIdentity4365A1C5",
+      ],
       "Properties": {
         "AccountRecoverySetting": {
           "RecoveryMechanisms": [
@@ -102,7 +110,9 @@ exports[`template snapshot 1`] = `
         ],
         "DeletionProtection": "ACTIVE",
         "EmailConfiguration": {
-          "EmailSendingAccount": "COGNITO_DEFAULT",
+          "EmailSendingAccount": "DEVELOPER",
+          "From": "QuizHub <no-reply@quizhub.ludwina.top>",
+          "SourceArn": "arn:aws:ses:eu-central-1:066690795187:identity/quizhub.ludwina.top",
         },
         "EmailVerificationMessage": "Hello,<br><br>your QuizHub verification code is <strong>{####}</strong>.<br><br>Enter it on the page that asked for it. If you did not ask for a code, you can ignore this message.<br><br>QuizHub",
         "EmailVerificationSubject": "Your QuizHub verification code",
@@ -145,6 +155,14 @@ exports[`template snapshot 1`] = `
     },
     "HostsAdminGroup2A73AD2F": {
       "DeletionPolicy": "Retain",
+      "DependsOn": [
+        "MailIdentityDkimDnsToken15D1ED014",
+        "MailIdentityDkimDnsToken2F354C01F",
+        "MailIdentityDkimDnsToken3FB1BE430",
+        "MailIdentityMailFromMxRecord2ECD81AE",
+        "MailIdentityMailFromTxtRecord786818AD",
+        "MailIdentity4365A1C5",
+      ],
       "Properties": {
         "GroupName": "admin",
         "UserPoolId": {
@@ -156,6 +174,14 @@ exports[`template snapshot 1`] = `
     },
     "HostsDomain25B38B7F": {
       "DeletionPolicy": "Retain",
+      "DependsOn": [
+        "MailIdentityDkimDnsToken15D1ED014",
+        "MailIdentityDkimDnsToken2F354C01F",
+        "MailIdentityDkimDnsToken3FB1BE430",
+        "MailIdentityMailFromMxRecord2ECD81AE",
+        "MailIdentityMailFromTxtRecord786818AD",
+        "MailIdentity4365A1C5",
+      ],
       "Properties": {
         "CustomDomainConfig": {
           "CertificateArn": "arn:aws:acm:us-east-1:066690795187:certificate/00000000-0000-0000-0000-000000000000",
@@ -171,6 +197,14 @@ exports[`template snapshot 1`] = `
     },
     "HostsWebClientB26D9186": {
       "DeletionPolicy": "Retain",
+      "DependsOn": [
+        "MailIdentityDkimDnsToken15D1ED014",
+        "MailIdentityDkimDnsToken2F354C01F",
+        "MailIdentityDkimDnsToken3FB1BE430",
+        "MailIdentityMailFromMxRecord2ECD81AE",
+        "MailIdentityMailFromTxtRecord786818AD",
+        "MailIdentity4365A1C5",
+      ],
       "Properties": {
         "AccessTokenValidity": 60,
         "AllowedOAuthFlows": [
