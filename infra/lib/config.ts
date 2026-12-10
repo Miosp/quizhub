@@ -40,11 +40,6 @@ export interface ProjectConfig {
    */
   readonly passkeys: boolean;
   /**
-   * Whether `DataProtection` contains the restore validator. A deployment then needs its binary,
-   * so it stays off until the binary exists.
-   */
-  readonly restoreValidator: boolean;
-  /**
    * Whether Cognito sends mail through SES from the project domain. SES delivers only to verified
    * addresses until the account has production access, so this stays off until then.
    */
@@ -71,6 +66,5 @@ export const CONFIG: ProjectConfig = {
     playCertificateArn: 'arn:aws:acm:us-east-1:066690795187:certificate/0f0ac2ba-db82-4759-8bb9-1cd7b6c9ca69',
   },
   passkeys: true,
-  restoreValidator: false,
   mailFromOwnDomain: false,
 };

@@ -18,10 +18,7 @@ export function addPermanentStacks(app: App, config: ProjectConfig, lambdaArtifa
 
   const network = new NetworkStack(app, 'Network', { env, config });
   new DataStack(app, 'Data', { env, config, vpc: network.vpc, artifactsDir: lambdaArtifactsDir });
-  new DataProtectionStack(app, 'DataProtection', {
-    env,
-    restoreValidator: config.restoreValidator ? { artifactsDir: lambdaArtifactsDir } : undefined,
-  });
+  new DataProtectionStack(app, 'DataProtection', { env, artifactsDir: lambdaArtifactsDir });
 
   if (!hostedZoneId) return;
   new CertsStack(app, 'Certs', { env, config, hostedZoneId });

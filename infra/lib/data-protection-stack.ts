@@ -18,8 +18,8 @@ const RESTORE_TEST_WINDOW_DAYS = 7;
 const RESTORED_TABLE_PREFIX = 'awsbackup-restore-test-';
 
 export interface DataProtectionStackProps extends StackProps {
-  /** Adds the function that validates restored tables. */
-  readonly restoreValidator?: { readonly artifactsDir: string };
+  /** Holds the binary of the function that validates restored tables. */
+  readonly artifactsDir: string;
 }
 
 /** Permanent: backup vault, backup plans, restore tests. */
@@ -66,7 +66,7 @@ export class DataProtectionStack extends Stack {
       selection.addResourceDependency(restoreTest);
     };
     restoreSelection('DynamoDB');
-    if (props.restoreValidator) this.restoreValidator(props.restoreValidator.artifactsDir, restoreTest);
+    this.restoreValidator(props.artifactsDir, restoreTest);
     // No Aurora restore test: on the free account plan RDS only creates clusters with express
     // configuration, which a restore from a snapshot cannot use.
   }

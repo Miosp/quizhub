@@ -8,6 +8,11 @@ exports[`template snapshot 1`] = `
       "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
       "Type": "AWS::SSM::Parameter::Value<String>",
     },
+    "DeployBlockedMissingLambdaBinaries": {
+      "AllowedPattern": "a^",
+      "Description": "Build the Lambda binaries into services/target/lambda.",
+      "Type": "String",
+    },
   },
   "Resources": {
     "BackupRoleF43CFD90": {
@@ -165,6 +170,72 @@ exports[`template snapshot 1`] = `
       },
       "Type": "AWS::Backup::RestoreTestingPlan",
     },
+    "RestoreTestCompleted2B0D7CAE": {
+      "Properties": {
+        "EventPattern": {
+          "detail": {
+            "resourceType": [
+              "DynamoDB",
+            ],
+            "restoreTestingPlanArn": [
+              {
+                "Fn::GetAtt": [
+                  "RestoreTest",
+                  "RestoreTestingPlanArn",
+                ],
+              },
+            ],
+            "status": [
+              "COMPLETED",
+            ],
+          },
+          "detail-type": [
+            "Restore Job State Change",
+          ],
+          "source": [
+            "aws.backup",
+          ],
+        },
+        "State": "ENABLED",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "RestoreValidatorDD6832EC",
+                "Arn",
+              ],
+            },
+            "Id": "Target0",
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RestoreTestCompletedAllowEventRuleDataProtectionRestoreValidator87CC1EA46A80C9DD": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "RestoreValidatorDD6832EC",
+            "Arn",
+          ],
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "RestoreTestCompleted2B0D7CAE",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
     "RestoreTestDynamoDB": {
       "DependsOn": [
         "RestoreTest",
@@ -192,6 +263,122 @@ exports[`template snapshot 1`] = `
         "RestoreTestingSelectionName": "DynamoDB",
       },
       "Type": "AWS::Backup::RestoreTestingSelection",
+    },
+    "RestoreValidatorDD6832EC": {
+      "DependsOn": [
+        "RestoreValidatorRoleDefaultPolicyD0E3CF6C",
+        "RestoreValidatorRole3492A9DE",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-066690795187-eu-central-1",
+          "S3Key": "904f9fbb26016529467dd165d4ccea1de4bc797e3e80e322bd6be4e7b5448ad6.zip",
+        },
+        "Handler": "bootstrap",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "RestoreValidatorLogsF2212A7D",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "RestoreValidatorRole3492A9DE",
+            "Arn",
+          ],
+        },
+        "Runtime": "provided.al2023",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "RestoreValidatorLogsF2212A7D": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "RestoreValidatorRole3492A9DE": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "permanent",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "RestoreValidatorRoleDefaultPolicyD0E3CF6C": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "RestoreValidatorLogsF2212A7D",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "dynamodb:Scan",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:dynamodb:eu-central-1:066690795187:table/awsbackup-restore-test-*",
+                "arn:aws:dynamodb:eu-central-1:066690795187:table/game",
+              ],
+            },
+            {
+              "Action": "backup:PutRestoreValidationResult",
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "RestoreValidatorRoleDefaultPolicyD0E3CF6C",
+        "Roles": [
+          {
+            "Ref": "RestoreValidatorRole3492A9DE",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
     },
     "Vault23237E5B": {
       "DeletionPolicy": "Retain",

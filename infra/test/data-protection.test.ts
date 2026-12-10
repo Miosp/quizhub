@@ -94,13 +94,13 @@ describe('restore validator', () => {
     return Template.fromStack(
       new DataProtectionStack(app, 'WithValidator', {
         env: { account: CONFIG.account, region: CONFIG.region },
-        restoreValidator: { artifactsDir },
+        artifactsDir,
       }),
     );
   };
 
-  test('is left out by default', () => {
-    template.resourceCountIs('AWS::Lambda::Function', 0);
+  test('is the only function', () => {
+    template.resourceCountIs('AWS::Lambda::Function', 1);
   });
 
   test('reacts to completed restore tests of this plan', () => {

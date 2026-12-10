@@ -55,17 +55,21 @@ test.each(ALL.filter((name) => name !== 'Foundation'))('%s grants no wildcard ac
 });
 
 const BLOCKER = 'DeployBlockedMissingLambdaBinaries';
-const AURORA_FUNCTIONS = ['aurora-cluster-event', 'aurora-cluster-complete'];
+/** Stacks with functions, and the binaries each needs. */
+const FUNCTIONS: Record<string, string[]> = {
+  Data: ['aurora-cluster-event', 'aurora-cluster-complete'],
+  DataProtection: ['restore-validator'],
+};
 
-test.each(ALL.filter((name) => name !== 'Data'))('%s can be deployed without Lambda binaries', (name) => {
+test.each(ALL.filter((name) => !(name in FUNCTIONS)))('%s can be deployed without Lambda binaries', (name) => {
   expect(Template.fromStack(stackNamed(name)).findParameters('*')).not.toHaveProperty(BLOCKER);
 });
 
-test('Data needs the binaries of its cluster resource', () => {
-  const data = (artifacts?: string) =>
-    Template.fromStack(synthStacks(ALL_DEPLOYED, artifacts).node.findChild('Data') as Stack);
-  expect(data().findParameters('*')).toHaveProperty(BLOCKER);
-  expect(data(lambdaArtifacts(AURORA_FUNCTIONS)).findParameters('*')).not.toHaveProperty(BLOCKER);
+test.each(Object.entries(FUNCTIONS))('%s needs the binaries %j', (name, functions) => {
+  const stack = (artifacts?: string) =>
+    Template.fromStack(synthStacks(ALL_DEPLOYED, artifacts).node.findChild(name) as Stack);
+  expect(stack().findParameters('*')).toHaveProperty(BLOCKER);
+  expect(stack(lambdaArtifacts(functions)).findParameters('*')).not.toHaveProperty(BLOCKER);
 });
 
 test('permanent stacks never refer to per-session stacks', () => {
