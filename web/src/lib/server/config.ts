@@ -5,6 +5,8 @@ export interface Config {
 	libraryUrl: string;
 	hostsUrl: string;
 	sessionsTable: string;
+	/** Configurations of the AppConfig agent sidecar; absent where none runs. */
+	appConfigUrl?: string;
 	oidc: OidcConfig;
 	admin: AdminConfig;
 }
@@ -52,6 +54,7 @@ export function readConfig(env: Environment): Config {
 		libraryUrl: baseUrl('LIBRARY_URL'),
 		hostsUrl: baseUrl('HOSTS_URL'),
 		sessionsTable: required('SESSIONS_TABLE'),
+		appConfigUrl: optional('APPCONFIG_URL'),
 		oidc: {
 			issuer,
 			clientId: required('OIDC_CLIENT_ID'),

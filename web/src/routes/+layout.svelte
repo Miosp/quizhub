@@ -24,6 +24,10 @@
 
 <a class="skip-link" href="#content">Skip to content</a>
 
+{#if data.maintenance}
+	<p class="maintenance">Maintenance in progress. Games may be interrupted.</p>
+{/if}
+
 {#if !inGame}
 	<header>
 		<div class="bar">
@@ -55,6 +59,15 @@
 <style>
 	header {
 		background: var(--paper);
+	}
+	.maintenance {
+		max-width: none;
+		padding: 0.5rem 1rem;
+		border-bottom: 1px solid var(--ink);
+		background: var(--flag-yellow);
+		color: var(--ink);
+		font-weight: 700;
+		text-align: center;
 	}
 	.bar {
 		display: flex;

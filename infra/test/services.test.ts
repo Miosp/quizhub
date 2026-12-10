@@ -408,11 +408,11 @@ describe.each(MODES)('%s', (env) => {
       expect(app.HealthCheck.Command.join(' ')).toContain('http://127.0.0.1:8080/health');
     });
 
-    test('Rust services have the AppConfig agent, web does not', () => {
+    test('every service has the AppConfig agent', () => {
       const withAgent = SERVICE_NAMES.filter((name) =>
         containersOf(template, `quizhub-${env}-${name}`).some(({ Image }) => /aws-appconfig-agent:2\.x$/.test(Image)),
       );
-      expect([...withAgent].sort()).toEqual(['game', 'hosts', 'library']);
+      expect([...withAgent].sort()).toEqual([...SERVICE_NAMES].sort());
     });
 
     const RUST = ['APPCONFIG_URL', 'OIDC_CLIENT_ID', 'OIDC_ISSUER', 'OIDC_JWKS_URL', 'PORT'];
@@ -427,6 +427,7 @@ describe.each(MODES)('%s', (env) => {
           'ACTIVITY_TABLE',
           'APPCONFIG_APPLICATION_ID',
           'APPCONFIG_ENVIRONMENT_ID',
+          'APPCONFIG_URL',
           'AURORA_CLUSTER_ID',
           'AWS_REGION',
           'BACKUP_VAULT_NAME',
@@ -729,7 +730,7 @@ describe.each(MODES)('%s', (env) => {
     test('web only writes sessions and configuration', () => {
       const writes = statementsOfRole(template, taskRole('web'))
         .flatMap((statement) => actionsOf(statement).map((action) => ({ action, resource: JSON.stringify(statement.Resource) })))
-        .filter(({ action }) => !/:(Get|List|Describe|Query)/.test(action));
+        .filter(({ action }) => !/:(Get|List|Describe|Query|StartConfigurationSession)/.test(action));
       expect(writes.map(({ action }) => action).sort()).toEqual([
         'appconfig:CreateHostedConfigurationVersion',
         'appconfig:StartDeployment',

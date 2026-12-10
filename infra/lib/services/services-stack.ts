@@ -152,6 +152,7 @@ export class ServicesStack extends Stack {
       port: WEB_PORT,
       discoverable: false,
       healthCheckGracePeriod: WEB_HEALTH_CHECK_GRACE,
+      runtimeConfig,
       environment: {
         ...oidcEnvironment,
         ORIGIN: playUrl,
@@ -165,6 +166,7 @@ export class ServicesStack extends Stack {
         AWS_REGION: this.region,
         ACTIVITY_TABLE: activityTable.tableName,
         ECS_CLUSTER: cluster.clusterName,
+        APPCONFIG_URL: runtimeConfig.agentUrl,
         APPCONFIG_APPLICATION_ID: runtimeConfig.application.applicationId,
         APPCONFIG_ENVIRONMENT_ID: runtimeConfig.environment.environmentId,
         GAME_LOOP_ARN: this.workflows.gameLoop.stateMachineArn,

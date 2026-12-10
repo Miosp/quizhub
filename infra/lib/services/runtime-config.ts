@@ -16,7 +16,6 @@ const GRADUAL = appconfig.RolloutStrategy.linear({
 
 const FLAGS: Record<string, boolean> = {
   double_points: false,
-  hints: false,
   maintenance_banner: false,
   marketplace_enabled: true,
   answer_check_v2: false,

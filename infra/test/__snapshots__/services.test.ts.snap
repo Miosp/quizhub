@@ -3975,7 +3975,7 @@ exports[`demo template snapshot 1`] = `
         "ConfigurationProfileId": {
           "Ref": "RuntimeConfigProfilefeaturesConfigurationProfile10D299F3",
         },
-        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"hints":{"name":"hints"},"maintenance_banner":{"name":"maintenance_banner"},"marketplace_enabled":{"name":"marketplace_enabled"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"hints":{"enabled":false},"maintenance_banner":{"enabled":false},"marketplace_enabled":{"enabled":true},"answer_check_v2":{"enabled":false}}}",
+        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"maintenance_banner":{"name":"maintenance_banner"},"marketplace_enabled":{"name":"marketplace_enabled"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"maintenance_banner":{"enabled":false},"marketplace_enabled":{"enabled":true},"answer_check_v2":{"enabled":false}}}",
         "ContentType": "application/json",
       },
       "Type": "AWS::AppConfig::HostedConfigurationVersion",
@@ -6523,6 +6523,25 @@ exports[`demo template snapshot 1`] = `
                 },
               },
               {
+                "Name": "APPCONFIG_URL",
+                "Value": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "http://localhost:2772/applications/",
+                      {
+                        "Ref": "RuntimeConfigApplication6C2D6BDF",
+                      },
+                      "/environments/",
+                      {
+                        "Ref": "RuntimeConfigEnvironment598B6A11",
+                      },
+                      "/configurations",
+                    ],
+                  ],
+                },
+              },
+              {
                 "Name": "APPCONFIG_APPLICATION_ID",
                 "Value": {
                   "Ref": "RuntimeConfigApplication6C2D6BDF",
@@ -6591,6 +6610,26 @@ exports[`demo template snapshot 1`] = `
             ],
             "ReadonlyRootFilesystem": false,
             "StopTimeout": 45,
+          },
+          {
+            "Essential": false,
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Ref": "ServicewebLogs625E0C5A",
+                },
+                "awslogs-region": "eu-central-1",
+                "awslogs-stream-prefix": "web",
+                "mode": "non-blocking",
+              },
+            },
+            "MemoryReservation": 64,
+            "Name": "appconfig-agent",
+            "RestartPolicy": {
+              "Enabled": true,
+            },
           },
         ],
         "Cpu": "512",
@@ -6718,6 +6757,29 @@ exports[`demo template snapshot 1`] = `
       "Properties": {
         "PolicyDocument": {
           "Statement": [
+            {
+              "Action": [
+                "appconfig:GetLatestConfiguration",
+                "appconfig:StartConfigurationSession",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:appconfig:eu-central-1:066690795187:application/",
+                    {
+                      "Ref": "RuntimeConfigApplication6C2D6BDF",
+                    },
+                    "/environment/",
+                    {
+                      "Ref": "RuntimeConfigEnvironment598B6A11",
+                    },
+                    "/configuration/*",
+                  ],
+                ],
+              },
+            },
             {
               "Action": [
                 "dynamodb:DeleteItem",
@@ -11249,7 +11311,7 @@ exports[`dev template snapshot 1`] = `
         "ConfigurationProfileId": {
           "Ref": "RuntimeConfigProfilefeaturesConfigurationProfile10D299F3",
         },
-        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"hints":{"name":"hints"},"maintenance_banner":{"name":"maintenance_banner"},"marketplace_enabled":{"name":"marketplace_enabled"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"hints":{"enabled":false},"maintenance_banner":{"enabled":false},"marketplace_enabled":{"enabled":true},"answer_check_v2":{"enabled":false}}}",
+        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"maintenance_banner":{"name":"maintenance_banner"},"marketplace_enabled":{"name":"marketplace_enabled"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"maintenance_banner":{"enabled":false},"marketplace_enabled":{"enabled":true},"answer_check_v2":{"enabled":false}}}",
         "ContentType": "application/json",
       },
       "Type": "AWS::AppConfig::HostedConfigurationVersion",
@@ -13756,6 +13818,25 @@ exports[`dev template snapshot 1`] = `
                 },
               },
               {
+                "Name": "APPCONFIG_URL",
+                "Value": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "http://localhost:2772/applications/",
+                      {
+                        "Ref": "RuntimeConfigApplication6C2D6BDF",
+                      },
+                      "/environments/",
+                      {
+                        "Ref": "RuntimeConfigEnvironment598B6A11",
+                      },
+                      "/configurations",
+                    ],
+                  ],
+                },
+              },
+              {
                 "Name": "APPCONFIG_APPLICATION_ID",
                 "Value": {
                   "Ref": "RuntimeConfigApplication6C2D6BDF",
@@ -13824,6 +13905,26 @@ exports[`dev template snapshot 1`] = `
             ],
             "ReadonlyRootFilesystem": false,
             "StopTimeout": 45,
+          },
+          {
+            "Essential": false,
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Ref": "ServicewebLogs625E0C5A",
+                },
+                "awslogs-region": "eu-central-1",
+                "awslogs-stream-prefix": "web",
+                "mode": "non-blocking",
+              },
+            },
+            "MemoryReservation": 64,
+            "Name": "appconfig-agent",
+            "RestartPolicy": {
+              "Enabled": true,
+            },
           },
         ],
         "Cpu": "512",
@@ -13951,6 +14052,29 @@ exports[`dev template snapshot 1`] = `
       "Properties": {
         "PolicyDocument": {
           "Statement": [
+            {
+              "Action": [
+                "appconfig:GetLatestConfiguration",
+                "appconfig:StartConfigurationSession",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:appconfig:eu-central-1:066690795187:application/",
+                    {
+                      "Ref": "RuntimeConfigApplication6C2D6BDF",
+                    },
+                    "/environment/",
+                    {
+                      "Ref": "RuntimeConfigEnvironment598B6A11",
+                    },
+                    "/configuration/*",
+                  ],
+                ],
+              },
+            },
             {
               "Action": [
                 "dynamodb:DeleteItem",
@@ -18257,7 +18381,7 @@ exports[`the integration test stack template snapshot 1`] = `
         "ConfigurationProfileId": {
           "Ref": "RuntimeConfigProfilefeaturesConfigurationProfile10D299F3",
         },
-        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"hints":{"name":"hints"},"maintenance_banner":{"name":"maintenance_banner"},"marketplace_enabled":{"name":"marketplace_enabled"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"hints":{"enabled":false},"maintenance_banner":{"enabled":false},"marketplace_enabled":{"enabled":true},"answer_check_v2":{"enabled":false}}}",
+        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"maintenance_banner":{"name":"maintenance_banner"},"marketplace_enabled":{"name":"marketplace_enabled"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"maintenance_banner":{"enabled":false},"marketplace_enabled":{"enabled":true},"answer_check_v2":{"enabled":false}}}",
         "ContentType": "application/json",
       },
       "Type": "AWS::AppConfig::HostedConfigurationVersion",
@@ -20764,6 +20888,25 @@ exports[`the integration test stack template snapshot 1`] = `
                 },
               },
               {
+                "Name": "APPCONFIG_URL",
+                "Value": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "http://localhost:2772/applications/",
+                      {
+                        "Ref": "RuntimeConfigApplication6C2D6BDF",
+                      },
+                      "/environments/",
+                      {
+                        "Ref": "RuntimeConfigEnvironment598B6A11",
+                      },
+                      "/configurations",
+                    ],
+                  ],
+                },
+              },
+              {
                 "Name": "APPCONFIG_APPLICATION_ID",
                 "Value": {
                   "Ref": "RuntimeConfigApplication6C2D6BDF",
@@ -20832,6 +20975,26 @@ exports[`the integration test stack template snapshot 1`] = `
             ],
             "ReadonlyRootFilesystem": false,
             "StopTimeout": 45,
+          },
+          {
+            "Essential": false,
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Ref": "ServicewebLogs625E0C5A",
+                },
+                "awslogs-region": "eu-central-1",
+                "awslogs-stream-prefix": "web",
+                "mode": "non-blocking",
+              },
+            },
+            "MemoryReservation": 64,
+            "Name": "appconfig-agent",
+            "RestartPolicy": {
+              "Enabled": true,
+            },
           },
         ],
         "Cpu": "512",
@@ -20959,6 +21122,29 @@ exports[`the integration test stack template snapshot 1`] = `
       "Properties": {
         "PolicyDocument": {
           "Statement": [
+            {
+              "Action": [
+                "appconfig:GetLatestConfiguration",
+                "appconfig:StartConfigurationSession",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:appconfig:eu-central-1:066690795187:application/",
+                    {
+                      "Ref": "RuntimeConfigApplication6C2D6BDF",
+                    },
+                    "/environment/",
+                    {
+                      "Ref": "RuntimeConfigEnvironment598B6A11",
+                    },
+                    "/configuration/*",
+                  ],
+                ],
+              },
+            },
             {
               "Action": [
                 "dynamodb:DeleteItem",
