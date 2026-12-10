@@ -107,7 +107,7 @@ impl App {
             quizzes: Quizzes::new(pool.clone()),
             templates: templates.clone(),
             results: Results::new(pool.clone()),
-            hosts: Hosts::new(http.clone(), spawn(hosts).await),
+            hosts: Hosts::new(http.clone(), Settings::defaults(), spawn(hosts).await),
             verifier: TokenVerifier::new(http, issuer.url.clone(), issuer.jwks_url(), CLIENT_ID.into()),
             workflow: Workflow::Aws(publishing),
         }))

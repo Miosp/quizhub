@@ -8,7 +8,7 @@ use axum::{Json, Router};
 use common::auth::{Host, TokenVerifier};
 use common::error::{ApiError, ApiResult};
 use common::quiz::MAX_QUESTIONS;
-use common::settings::{Features, GameSettings, Settings};
+use common::settings::{Features, GameSettings, Resilience, Settings};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -282,13 +282,15 @@ async fn skip(
 
 async fn join(
     State(store): State<Store>,
+    State(settings): State<Settings>,
     Guest(session_id): Guest,
     Path(id): Path<Uuid>,
     Json(body): Json<JoinGame>,
 ) -> ApiResult<Json<Player>> {
     let id = id.to_string();
     let player = Player { session_id, nickname: clean_nickname(&body.nickname)?, score: 0, scored_questions: 0 };
-    match store.join(&id, &player).await? {
+    let retry_budget = settings.get::<Resilience>().await.join_retry_budget();
+    match store.join(&id, &player, retry_budget).await? {
         JoinOutcome::Joined(player) | JoinOutcome::AlreadyJoined(player) => Ok(Json(player)),
         JoinOutcome::Rejected => Err(ApiError::conflict("game_full", "the game is full or not joinable")),
         JoinOutcome::Busy => Err(ApiError::Unavailable(anyhow::anyhow!("join retries exhausted"))),

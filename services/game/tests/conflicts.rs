@@ -1,6 +1,7 @@
 //! Transaction conflicts, which DynamoDB Local never reports.
 
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use aws_sdk_dynamodb::Client;
 use aws_sdk_dynamodb::operation::get_item::GetItemOutput;
@@ -12,12 +13,17 @@ use aws_sdk_dynamodb::types::error::{
 };
 use aws_sdk_dynamodb::types::{AttributeValue, CancellationReason};
 use aws_smithy_mocks::{Rule, RuleMode, mock, mock_client};
+use common::settings::Resilience;
 use game::domain::Player;
 use game::store::{JoinOutcome, Store};
 
 fn store(rule: &Rule) -> Store {
     let client = mock_client!(aws_sdk_dynamodb, RuleMode::MatchAny, &[rule]);
     Store::new(client, "game".into())
+}
+
+fn budget() -> Duration {
+    Resilience::default().join_retry_budget()
 }
 
 fn player() -> Player {
@@ -42,22 +48,22 @@ async fn joining_retries_conflicts() {
         .times(3)
         .output(|| TransactWriteItemsOutput::builder().build())
         .build();
-    assert_eq!(store(&rule).join("g", &player()).await.unwrap(), JoinOutcome::Joined(player()));
+    assert_eq!(store(&rule).join("g", &player(), budget()).await.unwrap(), JoinOutcome::Joined(player()));
     assert_eq!(rule.num_calls(), 4);
 }
 
 #[tokio::test]
 async fn joining_gives_up_before_callers_time_out() {
     let rule = mock!(Client::transact_write_items).then_error(|| cancelled(["TransactionConflict", "None"]));
-    let started = std::time::Instant::now();
-    assert_eq!(store(&rule).join("g", &player()).await.unwrap(), JoinOutcome::Busy);
-    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    let started = Instant::now();
+    assert_eq!(store(&rule).join("g", &player(), budget()).await.unwrap(), JoinOutcome::Busy);
+    assert!(started.elapsed() < Resilience::default().upstream_timeout());
 }
 
 #[tokio::test]
 async fn a_full_game_is_not_retried() {
     let rule = mock!(Client::transact_write_items).then_error(|| cancelled(["None", "ConditionalCheckFailed"]));
-    assert_eq!(store(&rule).join("g", &player()).await.unwrap(), JoinOutcome::Rejected);
+    assert_eq!(store(&rule).join("g", &player(), budget()).await.unwrap(), JoinOutcome::Rejected);
     assert_eq!(rule.num_calls(), 1);
 }
 

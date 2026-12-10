@@ -1,7 +1,9 @@
 //! Needs DynamoDB Local: `docker compose up -d --wait`.
 
 use std::collections::HashSet;
+use std::time::Duration;
 
+use common::settings::Resilience;
 use futures::future::join_all;
 use game::domain::{Answer, Game, Phase, Player, Question, now_ms};
 use game::local_loop;
@@ -11,6 +13,10 @@ use uuid::Uuid;
 async fn store() -> Store {
     let (client, table) = testkit::game_table().await;
     Store::new(client, table)
+}
+
+fn budget() -> Duration {
+    Resilience::default().join_retry_budget()
 }
 
 fn question(correct_option: u32) -> Question {
@@ -59,7 +65,7 @@ async fn join_storm_stops_exactly_at_the_limit() {
     let game = create(&store, LIMIT, &[question(0)]).await;
 
     let players: Vec<Player> = (0..4 * LIMIT).map(|i| player(&format!("p{i}"))).collect();
-    let outcomes = join_all(players.iter().map(|player| store.join(&game.id, player))).await;
+    let outcomes = join_all(players.iter().map(|player| store.join(&game.id, player, budget()))).await;
 
     let mut joined = HashSet::new();
     let mut rejected = 0;
@@ -81,10 +87,10 @@ async fn rejoining_a_full_game_returns_the_existing_player() {
     let store = store().await;
     let game = create(&store, 1, &[question(0)]).await;
     let first = player("Ala");
-    assert_eq!(store.join(&game.id, &first).await.unwrap(), JoinOutcome::Joined(first.clone()));
+    assert_eq!(store.join(&game.id, &first, budget()).await.unwrap(), JoinOutcome::Joined(first.clone()));
 
     let renamed = Player { nickname: "Ola".into(), ..first.clone() };
-    assert_eq!(store.join(&game.id, &renamed).await.unwrap(), JoinOutcome::AlreadyJoined(first));
+    assert_eq!(store.join(&game.id, &renamed, budget()).await.unwrap(), JoinOutcome::AlreadyJoined(first));
     assert_eq!(store.game(&game.id).await.unwrap().unwrap().player_count, 1);
 }
 
@@ -93,8 +99,8 @@ async fn joining_a_started_or_missing_game_is_rejected() {
     let store = store().await;
     let game = create(&store, 10, &[question(0)]).await;
     assert!(store.open_question(&game, 0).await.unwrap());
-    assert_eq!(store.join(&game.id, &player("late")).await.unwrap(), JoinOutcome::Rejected);
-    assert_eq!(store.join("missing", &player("lost")).await.unwrap(), JoinOutcome::Rejected);
+    assert_eq!(store.join(&game.id, &player("late"), budget()).await.unwrap(), JoinOutcome::Rejected);
+    assert_eq!(store.join("missing", &player("lost"), budget()).await.unwrap(), JoinOutcome::Rejected);
 }
 
 #[tokio::test]
@@ -110,7 +116,7 @@ async fn only_the_first_answer_counts() {
     let store = store().await;
     let game = create(&store, 10, &[question(1)]).await;
     let ala = player("Ala");
-    store.join(&game.id, &ala).await.unwrap();
+    store.join(&game.id, &ala, budget()).await.unwrap();
     assert!(answer(&store, &game, 0, &ala, 0).await);
     assert!(!answer(&store, &game, 0, &ala, 1).await);
     assert_eq!(store.answer(&game.id, 0, &ala.session_id).await.unwrap().unwrap().option, 0);
@@ -122,7 +128,7 @@ async fn scoring_can_be_repeated() {
     let game = create(&store, 10, &[question(1)]).await;
     let (right, wrong) = (player("right"), player("wrong"));
     for (player, option) in [(&right, 1), (&wrong, 0)] {
-        store.join(&game.id, player).await.unwrap();
+        store.join(&game.id, player, budget()).await.unwrap();
         answer(&store, &game, 0, player, option).await;
     }
     for _ in 0..2 {
@@ -206,7 +212,7 @@ async fn results_exist_once_the_game_is_finished() {
     store.create(&mut game, &[question(1), question(0)]).await.unwrap();
     for option in [1, 1, 0] {
         let player = player("p");
-        store.join(&game.id, &player).await.unwrap();
+        store.join(&game.id, &player, budget()).await.unwrap();
         answer(&store, &game, 0, &player, option).await;
     }
     assert_eq!(store.result(&game.id).await.unwrap(), None);
@@ -223,7 +229,7 @@ async fn scores_are_complete_when_the_answer_is_revealed() {
     let store = store().await;
     let game = Game { reveal_ms: 60_000, ..create(&store, 10, &[question(1)]).await };
     let ala = player("Ala");
-    store.join(&game.id, &ala).await.unwrap();
+    store.join(&game.id, &ala, budget()).await.unwrap();
     answer(&store, &game, 0, &ala, 1).await;
     let (id, session) = (game.id.clone(), ala.session_id.clone());
     let revealed = async {

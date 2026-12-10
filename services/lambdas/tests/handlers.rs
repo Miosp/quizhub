@@ -20,6 +20,7 @@ use aws_sdk_s3::types::error::NotFound;
 use aws_sdk_s3::types::{Error as S3Error, Object};
 use aws_sdk_sqs::operation::send_message::SendMessageOutput;
 use aws_smithy_mocks::{Rule, RuleMode, mock, mock_client};
+use common::settings::Resilience;
 use game::domain::{Answer, Game, Phase, Player, Question};
 use game::store::Store;
 use image::{DynamicImage, ImageFormat, Rgba, RgbaImage};
@@ -69,7 +70,7 @@ async fn game() -> (Store, Game, Player) {
         Question { text: "?".into(), image_key: None, options: vec!["a".into(), "b".into()], correct_option: 1 };
     store.create(&mut game, &[question]).await.unwrap();
     let player = Player { session_id: "s".into(), nickname: "Ala".into(), score: 0, scored_questions: 0 };
-    store.join(&game.id, &player).await.unwrap();
+    store.join(&game.id, &player, Resilience::default().join_retry_budget()).await.unwrap();
     let answer = Answer { session_id: "s".into(), option: 1, answered_at: 0, opened_at: 0 };
     assert!(store.submit_answer(&game.id, 0, &answer).await.unwrap());
     (store, game, player)

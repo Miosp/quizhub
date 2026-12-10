@@ -18,6 +18,7 @@ async fn main() -> anyhow::Result<()> {
     let aws = aws_config::load_from_env().await;
     let pool = common::db::connect(&aws).await?;
     let (templates, results) = (Templates::new(pool.clone()), Results::new(pool.clone()));
+    let settings = Settings::new(http.clone(), std::env::var("APPCONFIG_URL").ok());
     // Without a queue and a workflow, submissions go straight to the admins (local development).
     let queue_url = std::env::var("LIBRARY_QUEUE_URL").ok();
     let (consumer, workflow) = match (queue_url, std::env::var("PUBLISH_STATE_MACHINE_ARN").ok()) {
@@ -29,7 +30,7 @@ async fn main() -> anyhow::Result<()> {
                 templates: templates.clone(),
                 results: results.clone(),
                 publishing: publishing.clone(),
-                settings: Settings::new(http.clone(), std::env::var("APPCONFIG_URL").ok()),
+                settings: settings.clone(),
             };
             (Some(consumer), Workflow::Aws(publishing))
         }
@@ -45,7 +46,7 @@ async fn main() -> anyhow::Result<()> {
         quizzes: Quizzes::new(pool),
         templates,
         results,
-        hosts: Hosts::new(http.clone(), env("HOSTS_URL")?),
+        hosts: Hosts::new(http.clone(), settings, env("HOSTS_URL")?),
         verifier: TokenVerifier::new(http.clone(), env("OIDC_ISSUER")?, env("OIDC_JWKS_URL")?, env("OIDC_CLIENT_ID")?),
         workflow,
     };

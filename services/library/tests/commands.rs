@@ -365,7 +365,7 @@ async fn reviews_over_http_use_the_workflow() {
             quizzes: Quizzes::new(app.pool.clone()),
             templates: app.templates.clone(),
             results: Results::new(app.pool.clone()),
-            hosts: Hosts::new(http.clone(), String::new()),
+            hosts: Hosts::new(http.clone(), Settings::defaults(), String::new()),
             verifier: TokenVerifier::new(http.clone(), issuer.url.clone(), issuer.jwks_url(), CLIENT_ID.into()),
             workflow: Workflow::Aws(app.consumer.publishing.clone()),
         }))

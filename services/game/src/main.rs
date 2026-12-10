@@ -13,7 +13,8 @@ async fn main() -> anyhow::Result<()> {
     init_logging();
     let http = reqwest::Client::new();
     let aws = aws_config::load_from_env().await;
-    let upstream = Upstream::new(http.clone(), env("LIBRARY_URL")?, env("HOSTS_URL")?);
+    let settings = Settings::new(http.clone(), std::env::var("APPCONFIG_URL").ok());
+    let upstream = Upstream::new(http.clone(), settings.clone(), env("LIBRARY_URL")?, env("HOSTS_URL")?);
     // Without an event bus the service drives games itself (local development).
     let workflow = match std::env::var("EVENT_BUS_NAME") {
         Ok(bus) => Workflow::Aws {
@@ -26,7 +27,7 @@ async fn main() -> anyhow::Result<()> {
     let state = AppState {
         store: Store::new(aws_sdk_dynamodb::Client::new(&aws), env("GAME_TABLE")?),
         verifier: TokenVerifier::new(http.clone(), env("OIDC_ISSUER")?, env("OIDC_JWKS_URL")?, env("OIDC_CLIENT_ID")?),
-        settings: Settings::new(http.clone(), std::env::var("APPCONFIG_URL").ok()),
+        settings,
         upstream,
         workflow,
     };

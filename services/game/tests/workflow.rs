@@ -65,7 +65,7 @@ impl App {
             store: store.clone(),
             verifier: TokenVerifier::new(http.clone(), issuer.url.clone(), issuer.jwks_url(), CLIENT_ID.into()),
             settings: Settings::defaults(),
-            upstream: Upstream::new(http, String::new(), String::new()),
+            upstream: Upstream::new(http, Settings::defaults(), String::new(), String::new()),
             workflow: Workflow::Aws {
                 events: mock_client!(aws_sdk_eventbridge, RuleMode::MatchAny, &[]),
                 bus: "bus".into(),

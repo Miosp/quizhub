@@ -36,13 +36,14 @@ impl App {
             quizzes: Quizzes::new(pool.clone()),
             templates: Templates::new(pool.clone()),
             results: Results::new(pool),
-            hosts: library::upstream::Hosts::new(http.clone(), hosts.clone()),
+            hosts: library::upstream::Hosts::new(http.clone(), Settings::defaults(), hosts.clone()),
             verifier: verifier.clone(),
             workflow: library::workflow::Workflow::Local,
         }))
         .await;
 
-        let upstream = game::upstream::Upstream::new(http.clone(), library.clone(), hosts.clone());
+        let upstream =
+            game::upstream::Upstream::new(http.clone(), Settings::defaults(), library.clone(), hosts.clone());
         let (client, table) = testkit::game_table().await;
         let game = spawn(game::api::router(game::api::AppState {
             store: game::store::Store::new(client, table),

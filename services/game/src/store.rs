@@ -41,7 +41,7 @@ const CREATE_ATTEMPTS: u32 = 5;
 const SCORING_CONCURRENCY: usize = 32;
 const RESULT_CONCURRENCY: usize = 8;
 
-/// Keeps retried writes within the 2 s request timeout between services.
+/// Keeps retried game updates within the default upstream timeout of `Resilience`.
 const RETRY_BUDGET: Duration = Duration::from_millis(1500);
 const BACKOFF_BASE_MS: u64 = 10;
 const BACKOFF_MAX_MS: u64 = 400;
@@ -171,8 +171,10 @@ impl Store {
     }
 
     /// Adds a player. One transaction keeps `playerCount <= maxPlayers` under any concurrency.
-    pub async fn join(&self, game_id: &str, player: &Player) -> anyhow::Result<JoinOutcome> {
-        let mut backoff = Backoff::new();
+    /// Conflicts are retried within `retry_budget`, which must stay below the upstream timeout,
+    /// so that the caller gets `Busy` instead of timing out.
+    pub async fn join(&self, game_id: &str, player: &Player, retry_budget: Duration) -> anyhow::Result<JoinOutcome> {
+        let mut backoff = Backoff::new(retry_budget);
         loop {
             let error = match self.try_join(game_id, player).await? {
                 Ok(()) => return Ok(JoinOutcome::Joined(player.clone())),
@@ -385,7 +387,7 @@ impl Store {
             .condition_expression("attribute_exists(pk) AND scoredQuestions < :next")
             .expression_attribute_values(":points", n(points))
             .expression_attribute_values(":next", n(index + 1));
-        let mut backoff = Backoff::new();
+        let mut backoff = Backoff::new(RETRY_BUDGET);
         loop {
             let error = match request.clone().send().await {
                 Ok(_) => return Ok(()),
@@ -459,7 +461,7 @@ impl Store {
             .set_expression_attribute_values(Some(values))
             .return_values(ReturnValue::AllNew)
             .return_values_on_condition_check_failure(ReturnValuesOnConditionCheckFailure::AllOld);
-        let mut backoff = Backoff::new();
+        let mut backoff = Backoff::new(RETRY_BUDGET);
         loop {
             let error = match request.clone().send().await {
                 Ok(output) => return Ok(Some(output.attributes.unwrap_or_default())),
@@ -517,8 +519,8 @@ struct Backoff {
 }
 
 impl Backoff {
-    fn new() -> Self {
-        Self { deadline: Instant::now() + RETRY_BUDGET, attempt: 0 }
+    fn new(budget: Duration) -> Self {
+        Self { deadline: Instant::now() + budget, attempt: 0 }
     }
 
     /// Returns false, without waiting, if another attempt would exceed the budget.

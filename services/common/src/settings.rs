@@ -83,6 +83,38 @@ impl Profile for GameSettings {
     const NAME: &'static str = "game-settings";
 }
 
+/// Timeouts and retries of calls between services.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Resilience {
+    /// Limit of one call to another service, its retries included.
+    pub upstream_timeout_ms: u32,
+    /// Extra attempts of idempotent requests after connection errors, timeouts and gateway errors.
+    pub upstream_retries: u32,
+    /// Must stay below `upstream_timeout_ms`, so that a busy join answers before its caller gives up.
+    pub join_retry_budget_ms: u32,
+}
+
+impl Resilience {
+    pub fn upstream_timeout(&self) -> Duration {
+        Duration::from_millis(self.upstream_timeout_ms.into())
+    }
+
+    pub fn join_retry_budget(&self) -> Duration {
+        Duration::from_millis(self.join_retry_budget_ms.into())
+    }
+}
+
+impl Default for Resilience {
+    fn default() -> Self {
+        Self { upstream_timeout_ms: 2000, upstream_retries: 2, join_retry_budget_ms: 1500 }
+    }
+}
+
+impl Profile for Resilience {
+    const NAME: &'static str = "resilience";
+}
+
 /// Reads profiles from the AppConfig agent sidecar, which caches them locally.
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -118,5 +150,28 @@ impl Settings {
     async fn fetch<P: Profile>(&self, base_url: &str) -> reqwest::Result<P> {
         let request = self.http.get(format!("{base_url}/{}", P::NAME)).timeout(AGENT_TIMEOUT);
         request.send().await?.error_for_status()?.json().await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resilience_defaults_match_the_deployed_profile() {
+        let deployed = r#"{"upstream_timeout_ms":2000,"upstream_retries":2,"join_retry_budget_ms":1500}"#;
+        assert_eq!(serde_json::from_str::<Resilience>(deployed).unwrap(), Resilience::default());
+    }
+
+    #[test]
+    fn missing_resilience_fields_use_defaults() {
+        let resilience: Resilience = serde_json::from_str(r#"{"upstream_retries":0}"#).unwrap();
+        assert_eq!(resilience, Resilience { upstream_retries: 0, ..Resilience::default() });
+    }
+
+    #[test]
+    fn join_retry_budget_stays_below_the_upstream_timeout() {
+        let resilience = Resilience::default();
+        assert!(resilience.join_retry_budget() < resilience.upstream_timeout());
     }
 }

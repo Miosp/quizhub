@@ -9,3 +9,4 @@ pub mod server;
 pub mod settings;
 pub mod task;
 pub mod task_token;
+pub mod upstream;
