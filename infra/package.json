@@ -8,7 +8,7 @@
     "build": "tsc --noEmit",
     "test": "jest",
     "synth": "cdk synth --quiet",
-    "integ": "integ-runner --directory test/integ --app \"npx ts-node --prefer-ts-exts {filePath}\" --parallel-regions eu-central-1 --force --update-on-failed",
+    "integ": "integ-runner --directory test/integ --app \"npx ts-node --prefer-ts-exts {filePath}\" --test-regex \"^integ\\\\..*\\\\.ts$\" --parallel-regions eu-central-1 --force --update-on-failed",
     "cdk": "cdk"
   },
   "devDependencies": {
