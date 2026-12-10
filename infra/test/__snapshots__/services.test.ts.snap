@@ -4179,7 +4179,7 @@ exports[`demo template snapshot 1`] = `
         "Type": "AWS.Freeform",
         "Validators": [
           {
-            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":30000},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":10000}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
+            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":3000},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":5000}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
             "Type": "JSON_SCHEMA",
           },
         ],
@@ -11522,7 +11522,7 @@ exports[`dev template snapshot 1`] = `
         "Type": "AWS.Freeform",
         "Validators": [
           {
-            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":30000},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":10000}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
+            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":3000},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":5000}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
             "Type": "JSON_SCHEMA",
           },
         ],
@@ -18599,7 +18599,7 @@ exports[`the integration test stack template snapshot 1`] = `
         "Type": "AWS.Freeform",
         "Validators": [
           {
-            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":30000},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":10000}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
+            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":3000},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":5000}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
             "Type": "JSON_SCHEMA",
           },
         ],

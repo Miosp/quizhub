@@ -17,7 +17,7 @@ pub async fn send(request: RequestBuilder, resilience: &Resilience) -> reqwest::
     request.timeout(resilience.upstream_timeout()).send().await
 }
 
-/// Sends an idempotent request, repeating it after connection errors, timeouts and gateway errors. The timeout
+/// Sends an idempotent request, repeating it after connection and gateway errors. The timeout
 /// covers the whole call, retries included, so that callers can rely on it.
 pub async fn send_idempotent(request: RequestBuilder, resilience: &Resilience) -> reqwest::Result<Response> {
     let deadline = Instant::now() + resilience.upstream_timeout();
@@ -27,7 +27,8 @@ pub async fn send_idempotent(request: RequestBuilder, resilience: &Resilience) -
         let result = attempt.timeout(deadline.saturating_duration_since(Instant::now())).send().await;
         let retryable = match &result {
             Ok(response) => RETRYABLE_STATUSES.contains(&response.status()),
-            Err(error) => error.is_connect() || error.is_timeout(),
+            // A timed-out attempt used up the time of the whole call.
+            Err(error) => error.is_connect(),
         };
         retry += 1;
         let backoff = RETRY_BACKOFF * retry;

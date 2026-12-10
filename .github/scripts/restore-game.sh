@@ -8,10 +8,15 @@ set -euo pipefail
 game_id=$1
 restore_time=$2
 readonly TABLE=game
+# A restore of a small table takes minutes; each wait gives up after 25 of them.
+readonly RESTORE_WAITS=4
 temporary="$TABLE-restore-$(date -u +%Y%m%d%H%M%S)"
 
 cleanup() {
   if aws dynamodb describe-table --table-name "$temporary" >/dev/null 2>&1; then
+    # A table that is still being restored cannot be deleted yet.
+    aws dynamodb wait table-exists --table-name "$temporary" ||
+      { echo "delete the table $temporary once it is ACTIVE" >&2; return; }
     aws dynamodb delete-table --table-name "$temporary" --query 'TableDescription.TableStatus' --output text
   fi
 }
@@ -21,12 +26,20 @@ echo "restoring $TABLE as of $restore_time into $temporary"
 aws dynamodb restore-table-to-point-in-time --source-table-name "$TABLE" --target-table-name "$temporary" \
   --restore-date-time "$restore_time" --billing-mode-override PAY_PER_REQUEST \
   --query 'TableDescription.TableStatus' --output text
-# Restores take minutes; the waiter gives up after 25 of them, so it is asked again.
-until aws dynamodb wait table-exists --table-name "$temporary" 2>/dev/null; do :; done
+for ((wait = 1; ; wait++)); do
+  aws dynamodb wait table-exists --table-name "$temporary" && break
+  ((wait < RESTORE_WAITS)) || { echo "the restore did not finish" >&2; exit 1; }
+done
 
-items=$(aws dynamodb query --table-name "$temporary" --key-condition-expression 'pk = :pk' \
-  --expression-attribute-values "{\":pk\":{\"S\":\"GAME#$game_id\"}}" --output json | jq -c '.Items[]')
+items_of() {
+  aws dynamodb query --table-name "$temporary" --key-condition-expression 'pk = :pk' \
+    --expression-attribute-values "{\":pk\":{\"S\":\"$1\"}}" --output json | jq -c '.Items[]'
+}
+items=$(items_of "GAME#$game_id")
 [[ -n $items ]] || { echo "the game had no items at $restore_time" >&2; exit 1; }
+# Players find the game through the item of its PIN.
+pin=$(jq -r 'select(.sk.S == "META") | .pin.S // empty' <<<"$items")
+[[ -z $pin ]] || items+=$'\n'$(items_of "PIN#$pin")
 
 restored=0 kept=0
 now=$(date +%s)

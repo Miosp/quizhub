@@ -31,6 +31,9 @@ const FEATURE_FLAGS = {
 };
 
 const integer = (minimum: number, maximum: number) => ({ type: 'integer', minimum, maximum });
+/** web/src/lib/server/services/client.ts */
+const WEB_READ_TIMEOUT_MS = 4000;
+const WEB_WRITE_TIMEOUT_MS = 10_000;
 
 const objectSchema = (properties: Record<string, object>) => ({
   type: 'object',
@@ -77,9 +80,10 @@ export const FREEFORM_PROFILES = {
     schema: {
       $schema: SCHEMA_DIALECT,
       ...objectSchema({
-        upstream_timeout_ms: integer(100, 30000),
+        // Below the timeouts of web, 4 s for reads and 10 s for writes, so that web gets the service's answer.
+        upstream_timeout_ms: integer(100, WEB_READ_TIMEOUT_MS - 1000),
         upstream_retries: integer(0, 5),
-        join_retry_budget_ms: integer(100, 10000),
+        join_retry_budget_ms: integer(100, WEB_WRITE_TIMEOUT_MS / 2),
       }),
     },
   },

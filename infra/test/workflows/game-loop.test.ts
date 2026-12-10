@@ -196,6 +196,10 @@ test('waits until the load balancer sends traffic to the new web tasks', async (
   );
   expect(callsOf(execution, 'CheckCapacity')).toHaveLength(3);
   expect(execution.status).toBe('SUCCEEDED');
+
+  const never = await simulate(GAME_LOOP, event(), handler({ CheckTargets: () => starting }));
+  expect(callsOf(never, 'CheckTargets').length).toBeLessThan(60);
+  expect(never.status).toBe('SUCCEEDED');
 });
 
 test.each([

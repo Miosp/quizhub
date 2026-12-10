@@ -42,10 +42,13 @@ task_arns() {
 
 probe() {
   while true; do
-    if curl -sf --max-time "$PROBE_TIMEOUT_SECONDS" "$BASE_URL/marketplace" | grep -Eq "$TEMPLATE_LINK"; then
-      echo "$(date +%s) up"
+    local sent body
+    sent=$(date +%s)
+    # The body is read whole, so that a match early in the page does not cut off curl.
+    if body=$(curl -sf --max-time "$PROBE_TIMEOUT_SECONDS" "$BASE_URL/marketplace") && grep -Eq "$TEMPLATE_LINK" <<<"$body"; then
+      echo "$sent up"
     else
-      echo "$(date +%s) down"
+      echo "$sent down"
     fi
     sleep "$PROBE_INTERVAL_SECONDS"
   done
@@ -79,17 +82,24 @@ done
 sleep "$SETTLE_SECONDS"
 kill "$probe_pid"
 
-# The longest run of failed probes after the failover started.
+# The longest time from a failed probe to the next successful one, after the failover started. Probes are sent
+# at least a second apart, longer when they wait for their timeout, so the time comes from when they were sent.
 read -r longest_down down_probes total_probes < <(awk -v started="$started" '
-  $1 >= started { total++; if ($2 == "down") { down++; run++; if (run > longest) longest = run } else run = 0 }
-  END { printf "%d %d %d\n", longest * '"$PROBE_INTERVAL_SECONDS"', down, total }' "$probe_log")
+  $1 < started { next }
+  { total++; last = $1 }
+  $2 == "down" { down++; if (!since) since = $1; next }
+  since { if ($1 - since > longest) longest = $1 - since; since = 0 }
+  END { if (since && last - since > longest) longest = last - since; printf "%d %d %d\n", longest, down, total }' "$probe_log")
 
 echo "writer: $old_writer ($old_zone) -> $new_writer ($(zone_of "$new_writer"))"
 echo "marketplace without database: longest $longest_down s, $down_probes of $total_probes probes failed"
-if [[ $(task_arns) == "$tasks_before" ]]; then
+# Autoscaling may add tasks meanwhile; a restart shows as a task that is gone.
+stopped=$(comm -23 <(echo "$tasks_before") <(task_arns))
+if [[ -z $stopped ]]; then
   echo "services reconnected without a restart: ${DATABASE_SERVICES[*]} kept their tasks"
 else
-  echo "tasks of ${DATABASE_SERVICES[*]} changed during the failover" >&2
+  echo "tasks of ${DATABASE_SERVICES[*]} stopped during the failover:" >&2
+  echo "$stopped" >&2
   exit 1
 fi
 echo "RDS events:"

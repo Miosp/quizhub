@@ -89,9 +89,10 @@ impl Profile for GameSettings {
 pub struct Resilience {
     /// Limit of one call to another service, its retries included.
     pub upstream_timeout_ms: u32,
-    /// Extra attempts of idempotent requests after connection errors, timeouts and gateway errors.
+    /// Extra attempts of idempotent requests after connection and gateway errors.
     pub upstream_retries: u32,
-    /// Must stay below `upstream_timeout_ms`, so that a busy join answers before its caller gives up.
+    /// How long a join retries write conflicts before it answers that the game is busy. It must stay below web's
+    /// timeout for writes, which the schema of the profile ensures.
     pub join_retry_budget_ms: u32,
 }
 
@@ -167,11 +168,5 @@ mod tests {
     fn missing_resilience_fields_use_defaults() {
         let resilience: Resilience = serde_json::from_str(r#"{"upstream_retries":0}"#).unwrap();
         assert_eq!(resilience, Resilience { upstream_retries: 0, ..Resilience::default() });
-    }
-
-    #[test]
-    fn join_retry_budget_stays_below_the_upstream_timeout() {
-        let resilience = Resilience::default();
-        assert!(resilience.join_retry_budget() < resilience.upstream_timeout());
     }
 }
