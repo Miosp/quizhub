@@ -11,5 +11,4 @@ publish = false
 unsafe_code = "forbid"
 
 [profile.release]
-lto = "thin"
 strip = true

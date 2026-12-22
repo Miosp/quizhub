@@ -17,8 +17,10 @@ if [[ $error != *ImageNotFoundException* ]]; then
   exit 1
 fi
 
+# build-lambdas.sh fills the cache of services. Without a cache, buildx ignores the option.
 docker buildx build \
   --platform linux/arm64 \
+  --cache-from "type=gha,scope=$context" \
   --provenance=false \
   --sbom=false \
   ${target:+--target "$target"} \

@@ -6,7 +6,9 @@ cd "$(dirname "$0")"
 # Binaries of removed functions would otherwise still be deployed.
 rm -rf target/lambda
 if [ "$(uname -m)" = aarch64 ]; then
-  docker buildx build --platform linux/arm64 --target lambda --output type=local,dest=target/lambda .
+  # Outside of GitHub Actions, buildx ignores the cache options.
+  docker buildx build --platform linux/arm64 --target lambda --output type=local,dest=target/lambda \
+    --cache-from type=gha,scope=services --cache-to type=gha,scope=services,mode=max,ignore-error=true .
   exit
 fi
 

@@ -36,6 +36,8 @@ jobs:
           cache-dependency-path: infra/package-lock.json
       - run: npm ci
         working-directory: infra
+      - uses: ./.github/actions/build-cache
+        if: ${{ inputs.stack == 'Data' || inputs.stack == 'DataProtection' }}
       - name: Build the Lambda binaries
         if: ${{ inputs.stack == 'Data' || inputs.stack == 'DataProtection' }}
         run: services/build-lambdas.sh
@@ -56,8 +58,21 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+  # Before anybody is asked for approval.
+  tests:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/require-green-ci.sh
+
   deploy:
-    needs: diff
+    needs: [diff, tests]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     environment: aws-permanent

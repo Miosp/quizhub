@@ -30,7 +30,8 @@ jobs:
           role-to-assume: arn:aws:iam::066690795187:role/quizhub-gh-images
           aws-region: ${{ env.AWS_REGION }}
       - run: aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
-      # All targets share one build stage, so only the first build compiles.
+      - uses: ./.github/actions/build-cache
+      # All targets share one build stage, so only the first build compiles, and only when services/ changed.
       - run: services/build-lambdas.sh
       - run: |
           for name in game library hosts migrate; do
