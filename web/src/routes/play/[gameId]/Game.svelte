@@ -7,6 +7,7 @@
 	import ServerChip from '#lib/components/ServerChip.svelte';
 	import { GamePoller } from '#lib/poller.svelte.ts';
 	import type { PlayerState } from '#lib/types.ts';
+	import { keepScreenAwake } from '#lib/wake-lock.ts';
 
 	let {
 		gameId,
@@ -23,6 +24,7 @@
 	const player = $derived(poller.state);
 	const game = $derived(player.game);
 	const question = $derived(game.question);
+	const playing = $derived(!poller.ended && game.phase !== 'finished' && game.phase !== 'aborted');
 	const current = $derived(submission?.questionIndex === game.questionIndex ? submission : null);
 	const sending = $derived(current?.state === 'sending');
 	const chosen = $derived(player.answeredOption ?? (current && current.state !== 'failed' ? current.option : null));
@@ -34,6 +36,10 @@
 		if (game.phase === 'closed') return chosen === null ? 'No answer given.' : correct ? 'Correct.' : 'Wrong.';
 		if (game.phase === 'finished') return `The game is over. You have ${player.score} points.`;
 		return '';
+	});
+
+	$effect(() => {
+		if (playing) return keepScreenAwake();
 	});
 
 	async function answer(option: number) {
@@ -149,15 +155,19 @@
 	}
 	header {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 1rem;
+		gap: 0.4rem 1rem;
 		padding-bottom: 0.6rem;
 		border-bottom: 1px solid var(--ink);
 	}
 	.name {
-		flex: 1;
+		/* On narrow screens the server chip moves to a line of its own. */
+		flex: 1 1 8rem;
 		min-width: 0;
-		overflow-wrap: anywhere;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		font-weight: 700;
 	}
 	.score {

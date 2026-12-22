@@ -14,5 +14,6 @@
 		color: var(--magenta-deep);
 		background: var(--paper);
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 </style>

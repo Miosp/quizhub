@@ -20,6 +20,8 @@
 		<h1>{data.game.data.title}</h1>
 		{#if data.game.data.phase === 'finished' || data.game.data.phase === 'aborted'}
 			<p class="notice">This game is over. <a href="/">Enter another PIN</a></p>
+		{:else if data.game.data.phase !== 'lobby'}
+			<p class="notice">The game has already started. Ask the host for the next PIN. <a href="/">Enter another PIN</a></p>
 		{:else}
 			<form method="POST" class="stack" use:enhance={status.submit({ reset: false })}>
 				<div>

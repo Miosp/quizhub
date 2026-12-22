@@ -6,8 +6,10 @@
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
 	import QrCode from '#lib/components/QrCode.svelte';
 	import ScaleTimer from '#lib/components/ScaleTimer.svelte';
+	import { PendingStart } from '#lib/pending-start.svelte.ts';
 	import { GamePoller } from '#lib/poller.svelte.ts';
 	import type { HostState } from '#lib/types.ts';
+	import { keepScreenAwake } from '#lib/wake-lock.ts';
 
 	const POLL_INTERVAL_MS = 1000;
 	const COMMAND_TIMEOUT_MS = 15_000;
@@ -30,9 +32,19 @@
 	const host = $derived(poller.state);
 	const game = $derived(host.game);
 	const question = $derived(game.question);
+	const playing = $derived(!poller.ended && game.phase !== 'finished' && game.phase !== 'aborted');
 	const answerTotal = $derived(host.distribution?.reduce((sum, votes) => sum + votes, 0) ?? 0);
 	const last = $derived(game.questionIndex + 1 >= game.questionCount);
 	const joinHost = $derived(new URL(joinUrl).host);
+
+	const pendingStart = new PendingStart();
+	const starting = $derived(game.phase === 'lobby' && host.startRequested === true);
+	$effect(() => {
+		if (starting) return pendingStart.watch();
+	});
+	$effect(() => {
+		if (playing) return keepScreenAwake();
+	});
 
 	async function command(body: object) {
 		busy = true;
@@ -58,7 +70,7 @@
 	const skip = () => command({ action: 'skip', phase: game.phase, questionIndex: game.questionIndex });
 </script>
 
-<div class="stack wide">
+<div class="stack">
 	<ConnectionNotice reconnecting={poller.reconnecting} />
 	{#if poller.ended === 'signed-out'}
 		<p class="notice bad">You are signed out. <a href="/host/games/{gameId}" data-sveltekit-reload>Sign in again</a>; the game goes on.</p>
@@ -85,15 +97,16 @@
 					<button
 						type="button"
 						class:primary={host.prepared}
-						disabled={busy || !host.prepared || host.startRequested}
+						disabled={busy || !host.prepared || (starting && !pendingStart.overdue)}
 						onclick={() => command({ action: 'start' })}
 					>
-						{host.startRequested ? 'Starting' : 'Start'}
+						{pendingStart.overdue ? 'Start again' : starting ? 'Starting' : 'Start'}
 					</button>
 				</div>
 				<p class="muted small">
-					{#if host.startRequested}
+					{#if starting}
 						The first question opens as soon as the servers are ready.
+						{#if pendingStart.overdue}If nothing happens, you can safely start again.{/if}
 					{:else if host.prepared}
 						Servers are being added in the background. Start when everyone has joined.
 					{:else}
@@ -104,40 +117,42 @@
 			<div class="sheet qr"><QrCode {...qr} label="QR code to join at {joinUrl}" /></div>
 		</div>
 	{:else if (game.phase === 'open' || game.phase === 'closed') && question}
-		<section class="stack">
-			<div class="row between">
-				<p class="muted numeric">Question {game.questionIndex + 1} of {game.questionCount}, PIN {host.pin}</p>
-				<p class="numeric">{host.answerCount} of {game.playerCount} answered</p>
-			</div>
-			<h2 class="question">{question.text}</h2>
-			<ScaleTimer
-				remainingMs={poller.remainingMs}
-				totalMs={poller.phaseMs}
-				label={game.phase === 'open' ? 'Time left to answer' : 'Time until the game goes on'}
-			/>
-			<ul class="plain options">
-				{#each question.options as option, index (index)}
-					{@const votes = host.distribution?.[index]}
-					<li class:right={index === question.correctOption}>
-						<Flag {index} />
-						<div class="text">
-							<span>{option}</span>
-							{#if index === question.correctOption}<strong class="mark">Right answer</strong>{/if}
-							{#if votes !== undefined}
-								<Bar share={answerTotal === 0 ? 0 : votes / answerTotal} tone={index === question.correctOption ? 'good' : 'ink'} />
-							{/if}
-						</div>
-						{#if votes !== undefined}<span class="votes numeric">{votes}<span class="visually-hidden"> answers</span></span>{/if}
-					</li>
-				{/each}
-			</ul>
-			<div>
-				<button type="button" class="primary" disabled={busy} onclick={skip}>
-					{game.phase === 'open' ? 'Skip to the answer' : last ? 'Skip to the result' : 'Skip to the next question'}
-				</button>
-			</div>
-		</section>
-		{#if game.phase === 'closed'}<Leaderboard rows={host.leaderboard} title="Leaderboard" />{/if}
+		<div class="board" class:ranked={game.phase === 'closed'}>
+			<section class="stack">
+				<div class="row between">
+					<p class="muted numeric">Question {game.questionIndex + 1} of {game.questionCount}, PIN {host.pin}</p>
+					<p class="numeric">{host.answerCount} of {game.playerCount} answered</p>
+				</div>
+				<h2 class="question">{question.text}</h2>
+				<ScaleTimer
+					remainingMs={poller.remainingMs}
+					totalMs={poller.phaseMs}
+					label={game.phase === 'open' ? 'Time left to answer' : 'Time until the game goes on'}
+				/>
+				<ul class="plain options">
+					{#each question.options as option, index (index)}
+						{@const votes = host.distribution?.[index]}
+						<li class:right={index === question.correctOption}>
+							<Flag {index} />
+							<div class="text">
+								<span>{option}</span>
+								{#if index === question.correctOption}<strong class="mark">Right answer</strong>{/if}
+								{#if votes !== undefined}
+									<Bar share={answerTotal === 0 ? 0 : votes / answerTotal} tone={index === question.correctOption ? 'good' : 'ink'} />
+								{/if}
+							</div>
+							{#if votes !== undefined}<span class="votes numeric">{votes}<span class="visually-hidden"> answers</span></span>{/if}
+						</li>
+					{/each}
+				</ul>
+				<div>
+					<button type="button" class="primary" disabled={busy} onclick={skip}>
+						{game.phase === 'open' ? 'Skip to the answer' : last ? 'Skip to the result' : 'Skip to the next question'}
+					</button>
+				</div>
+			</section>
+			{#if game.phase === 'closed'}<Leaderboard rows={host.leaderboard} title="Leaderboard" />{/if}
+		</div>
 	{:else if game.phase === 'finished'}
 		<Leaderboard rows={host.leaderboard} title="Final result" />
 		<p class="row"><a class="button primary" href="/host">My quizzes</a><a href="/host/results">Past games</a></p>
@@ -160,6 +175,11 @@
 		letter-spacing: 0.06em;
 		color: var(--magenta-deep);
 		max-width: none;
+	}
+	.board {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2rem;
 	}
 	.qr {
 		max-width: 22rem;
@@ -207,6 +227,15 @@
 		}
 		.options {
 			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (min-width: 60rem) {
+		.board.ranked {
+			grid-template-columns: minmax(0, 1fr) 20rem;
+		}
+		/* Everybody has read the question by now; the options, the ranking and the button have to fit on one screen. */
+		.ranked .question {
+			font-size: clamp(1.9rem, 0.6rem + 2vw, 3.2rem);
 		}
 	}
 </style>

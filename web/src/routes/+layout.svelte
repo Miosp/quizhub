@@ -10,7 +10,8 @@
 
 	let { data, children } = $props();
 
-	const inGame = $derived(page.route.id === '/play/[gameId]');
+	const onConsole = $derived(page.route.id === '/host/games/[id]');
+	const inGame = $derived(onConsole || page.route.id === '/play/[gameId]');
 	const returnTo = $derived(encodeURIComponent(page.url.pathname + page.url.search));
 	const links = $derived([
 		{ href: '/marketplace', label: 'Marketplace' },
@@ -52,7 +53,7 @@
 	</header>
 {/if}
 
-<main id="content" tabindex="-1">
+<main id="content" tabindex="-1" class:wide={onConsole}>
 	{@render children()}
 </main>
 

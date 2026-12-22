@@ -1,10 +1,14 @@
 <script lang="ts">
-	import { refreshAll } from '$app/navigation';
+	import { autoRefresh, safeRefresh } from '#lib/auto-refresh.svelte.ts';
 	import PanelView from '#lib/components/PanelView.svelte';
 	import StateTag from '#lib/components/StateTag.svelte';
 	import { formatTime } from '#lib/format.ts';
 
+	const REFRESH_MS = 10_000;
+
 	let { data } = $props();
+	autoRefresh(() => REFRESH_MS);
+
 	const zoneList = (zones: Record<string, number>) =>
 		Object.entries(zones)
 			.sort(([a], [b]) => a.localeCompare(b))
@@ -15,7 +19,7 @@
 <svelte:head><title>Infrastructure - QuizHub</title></svelte:head>
 
 <div class="stack wide">
-	<div class="row between"><h1>Infrastructure</h1><button type="button" onclick={() => refreshAll()}>Refresh</button></div>
+	<div class="row between"><h1>Infrastructure</h1><button type="button" onclick={() => safeRefresh()}>Refresh</button></div>
 
 	{#if data.cluster}
 		<PanelView title="Services" panel={data.cluster.services}>

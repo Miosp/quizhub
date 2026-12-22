@@ -2,12 +2,13 @@ import {
 	CreateHostedConfigurationVersionCommand,
 	GetHostedConfigurationVersionCommand,
 	ListConfigurationProfilesCommand,
+	ListDeploymentStrategiesCommand,
 	ListDeploymentsCommand,
 	ListHostedConfigurationVersionsCommand,
 	StartDeploymentCommand
 } from '@aws-sdk/client-appconfig';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StaleFormError, deploy, profiles } from '#lib/server/admin/app-config.ts';
+import { StaleFormError, defaultStrategy, deploy, deployments, profiles, strategies } from '#lib/server/admin/app-config.ts';
 import { aws } from '#lib/server/admin/clients.ts';
 
 const IDS = { application: 'app', environment: 'env' };
@@ -23,6 +24,7 @@ interface Deployment {
 
 let contents: string[];
 let pages: Deployment[][];
+let strategyNames: string[];
 let created: CreateHostedConfigurationVersionCommand[];
 let started: StartDeploymentCommand[];
 
@@ -36,6 +38,7 @@ const deployment = (number: number, version: string, state: string, name = 'feat
 beforeEach(() => {
 	contents = [flags(false, 'a'), flags(true, 'b')];
 	pages = [[deployment(2, '2', 'ROLLED_BACK')], [deployment(1, '1', 'COMPLETE')]];
+	strategyNames = [];
 	created = [];
 	started = [];
 	vi.spyOn(aws.appConfig, 'send').mockImplementation(async (command: unknown) => {
@@ -50,6 +53,7 @@ beforeEach(() => {
 			const page = Number(command.input.NextToken ?? 0);
 			return { Items: pages[page], NextToken: page + 1 < pages.length ? String(page + 1) : undefined };
 		}
+		if (command instanceof ListDeploymentStrategiesCommand) return { Items: strategyNames.map((name) => ({ Id: name, Name: name })) };
 		if (command instanceof CreateHostedConfigurationVersionCommand) {
 			created.push(command);
 			return { VersionNumber: contents.length + 1 };
@@ -85,6 +89,45 @@ describe('profiles', () => {
 		const [profile] = await profiles(IDS);
 		expect(profile).toMatchObject({ deployedVersion: null, latestVersion: 2 });
 		expect(JSON.parse(profile?.content ?? '').values.bad.enabled).toBe(true);
+	});
+});
+
+describe('the last deployment that has ended', () => {
+	const ended = async () => (await profiles(IDS))[0]?.endedDeployment;
+
+	it.each(['COMPLETE', 'ROLLED_BACK', 'REVERTED'])('changes with %s', async (state) => {
+		pages = [[deployment(2, '2', state), deployment(1, '1', 'COMPLETE')]];
+		expect(await ended()).toBe(2);
+	});
+
+	it.each(['DEPLOYING', 'BAKING', 'VALIDATING', 'ROLLING_BACK'])('stays the same while one is %s', async (state) => {
+		pages = [[deployment(2, '2', state), deployment(1, '1', 'COMPLETE')]];
+		expect(await ended()).toBe(1);
+		expect((await deployments(IDS)).map(({ running }) => running)).toEqual([true, false]);
+	});
+
+	it('is not one of another profile', async () => {
+		pages = [[deployment(2, '1', 'ROLLED_BACK', 'plans'), deployment(1, '1', 'COMPLETE')]];
+		expect(await ended()).toBe(1);
+	});
+});
+
+describe('deployment strategies', () => {
+	const AWS_STRATEGIES = ['AppConfig.AllAtOnce', 'AppConfig.Linear50PercentEvery30Seconds'];
+	const chosen = async (isFlags: boolean) => defaultStrategy(await strategies(), isFlags);
+
+	it('list those of the project first, and suggest the gradual one for flags', async () => {
+		strategyNames = [...AWS_STRATEGIES, 'quizhub-dev-instant', 'quizhub-dev-gradual'];
+		expect((await strategies()).map(({ name }) => name)).toEqual(['quizhub-dev-gradual', 'quizhub-dev-instant', ...AWS_STRATEGIES]);
+		expect(await chosen(true)).toBe('quizhub-dev-gradual');
+		expect(await chosen(false)).toBe('quizhub-dev-instant');
+	});
+
+	it('work without those of the project', async () => {
+		strategyNames = AWS_STRATEGIES;
+		expect(await chosen(true)).toBe(AWS_STRATEGIES[0]);
+		strategyNames = [];
+		expect(await chosen(false)).toBe('');
 	});
 });
 

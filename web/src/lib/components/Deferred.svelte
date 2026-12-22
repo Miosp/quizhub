@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import { refreshAll } from '$app/navigation';
+	import { IN_FLIGHT_LIMIT_MS, safeRefresh } from '#lib/auto-refresh.svelte.ts';
 	import Waking from './Waking.svelte';
 	import type { Deferred, Loaded } from '#lib/types.ts';
 
@@ -11,8 +11,6 @@
 	let { data, children }: { data: Deferred<T>; children: Snippet<[T]> } = $props();
 
 	const NOT_LOADED = 'The data could not be loaded. Reload the page.';
-	/** Longer than any read takes on the server; a stream cut off on the way never settles. */
-	const IN_FLIGHT_LIMIT_MS = 10_000;
 
 	type Outcome = Loaded<T> | { state: 'failed'; message: string };
 
@@ -42,7 +40,7 @@
 	});
 
 	const shown = $derived(data.state !== 'loading' ? data : arrived?.from === data.later ? arrived.outcome : null);
-	const content = $derived(shown?.state === 'ready' ? { data: shown.data } : shown === null || shown.state === 'waking' ? lastReady : undefined);
+	const content = $derived(shown?.state === 'ready' ? { data: shown.data } : lastReady);
 
 	$effect(() => {
 		if (shown?.state === 'ready') lastReady = { data: shown.data };
@@ -58,7 +56,7 @@
 	async function reload() {
 		await inFlight();
 		if (!mounted || shown?.state === 'ready' || shown?.state === 'failed') return;
-		await refreshAll();
+		await safeRefresh();
 		await inFlight();
 	}
 </script>

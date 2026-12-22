@@ -19,6 +19,8 @@
 	--body: 'Atkinson Hyperlegible', Verdana, sans-serif;
 	--space: 1rem;
 	--measure: 64rem;
+	/* For the big screen */
+	--measure-wide: 80rem;
 }
 
 *,
@@ -111,6 +113,10 @@ main {
 	margin: 0 auto;
 	padding: 1.5rem 1rem 4rem;
 	flex: 1;
+}
+
+main.wide {
+	max-width: var(--measure-wide);
 }
 
 .stack {

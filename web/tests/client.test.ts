@@ -3,11 +3,14 @@ import { AnswerSubmission } from '#lib/answer.svelte.ts';
 import { ServerClock } from '#lib/clock.ts';
 import { GamePoller, nextDelay } from '#lib/poller.svelte.ts';
 import { readFlags, setFlag } from '#lib/flags.ts';
+import { PendingStart, REPEAT_START_AFTER_MS } from '#lib/pending-start.svelte.ts';
 import { forgetSubmissionId, submissionIdFor } from '#lib/submission-id.ts';
 import type { GameView } from '#lib/types.ts';
 import { randomUuid } from '#lib/uuid.ts';
+import { keepScreenAwake } from '#lib/wake-lock.ts';
 
 afterEach(() => {
+	vi.useRealTimers();
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 });
@@ -28,8 +31,22 @@ describe('server clock', () => {
 	it('prefers the fastest response', () => {
 		const clock = new ServerClock(() => 0);
 		clock.sample(1000, 0, 20);
-		clock.sample(9999, 0, 4000);
+		clock.sample(4490, 0, 4000);
 		expect(clock.now()).toBe(990);
+	});
+
+	it('recovers when the local clock stood still while the device slept', () => {
+		const SLEEP_MS = 120_000;
+		let local = 0;
+		const clock = new ServerClock(() => local);
+		clock.sample(1_000_020, 0, 40);
+		local = 1000;
+		clock.sample(1_000_990 + SLEEP_MS, local - 60, local);
+		expect(clock.now()).toBe(1_001_020 + SLEEP_MS);
+
+		// From here on, the fastest response wins again.
+		clock.sample(1_001_000 + SLEEP_MS, local - 100, local);
+		expect(clock.now()).toBe(1_001_020 + SLEEP_MS);
 	});
 });
 
@@ -114,6 +131,104 @@ it('backs off with jitter while polling fails', () => {
 	expect(nextDelay(1000, 10, () => 0.5)).toBe(8000);
 	expect(nextDelay(1000, 0, () => 0)).toBe(800);
 	expect(nextDelay(1000, 0, () => 1)).toBeCloseTo(1200);
+});
+
+it('lets the host repeat a start that has no effect', () => {
+	vi.useFakeTimers();
+	const start = new PendingStart();
+	const stop = start.watch();
+	vi.advanceTimersByTime(REPEAT_START_AFTER_MS - 1);
+	expect(start.overdue).toBe(false);
+	vi.advanceTimersByTime(1);
+	expect(start.overdue).toBe(true);
+	stop();
+	expect(start.overdue).toBe(false);
+	vi.advanceTimersByTime(REPEAT_START_AFTER_MS);
+	expect(start.overdue).toBe(false);
+});
+
+describe('screen wake lock', () => {
+	/** A page whose wake lock requests are answered by `grant`. */
+	function phone(grant: () => Promise<void> = async () => undefined) {
+		const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+		const locks: { released: boolean; release: () => Promise<void> }[] = [];
+		const request = vi.fn(async () => {
+			await grant();
+			const lock = { released: false, release: async () => void (lock.released = true) };
+			locks.push(lock);
+			return lock;
+		});
+		vi.stubGlobal('document', page);
+		vi.stubGlobal('navigator', { wakeLock: { request } });
+		return {
+			request,
+			held: () => locks.filter((lock) => !lock.released).length,
+			async show(visibilityState: 'visible' | 'hidden') {
+				// The browser itself releases the locks of a hidden page.
+				if (visibilityState === 'hidden') for (const lock of locks) lock.released = true;
+				page.visibilityState = visibilityState;
+				page.dispatchEvent(new Event('visibilitychange'));
+				await settled();
+			},
+			async tap() {
+				page.dispatchEvent(new Event('click'));
+				await settled();
+			}
+		};
+	}
+	const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+	it('is taken again when the page becomes visible, and released at the end', async () => {
+		const env = phone();
+		const stop = keepScreenAwake();
+		await settled();
+		expect(env.held()).toBe(1);
+		await env.show('hidden');
+		expect(env.held()).toBe(0);
+		await env.show('visible');
+		expect(env.held()).toBe(1);
+		stop();
+		expect(env.held()).toBe(0);
+		await env.show('visible');
+		expect(env.request).toHaveBeenCalledTimes(2);
+	});
+
+	it('is asked for again with a tap after a refusal, and only then', async () => {
+		let refuse = true;
+		const env = phone(async () => {
+			if (refuse) throw new DOMException('refused', 'NotAllowedError');
+		});
+		const stop = keepScreenAwake();
+		await settled();
+		expect(env.held()).toBe(0);
+		refuse = false;
+		await env.tap();
+		await env.tap();
+		expect(env.held()).toBe(1);
+		expect(env.request).toHaveBeenCalledTimes(2);
+		stop();
+	});
+
+	it('is not kept when it is granted late or twice', async () => {
+		const env = phone();
+		const stop = keepScreenAwake();
+		await env.tap();
+		expect(env.request).toHaveBeenCalledTimes(2);
+		expect(env.held()).toBe(1);
+		await env.show('hidden');
+		void env.show('visible');
+		stop();
+		await settled();
+		expect(env.held()).toBe(0);
+	});
+
+	it('is optional', async () => {
+		phone();
+		vi.stubGlobal('navigator', {});
+		const stop = keepScreenAwake();
+		await settled();
+		stop();
+	});
 });
 
 describe('countdown', () => {

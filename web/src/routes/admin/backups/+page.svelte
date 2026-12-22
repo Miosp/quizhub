@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { autoRefresh, ON_RETURN } from '#lib/auto-refresh.svelte.ts';
 	import PanelView from '#lib/components/PanelView.svelte';
 	import StateTag from '#lib/components/StateTag.svelte';
 	import { formatTime } from '#lib/format.ts';
@@ -6,6 +7,8 @@
 	const BYTES_PER_MIB = 1024 * 1024;
 
 	let { data } = $props();
+	autoRefresh(() => ON_RETURN);
+
 	const size = (bytes: number | null) => (bytes === null ? '-' : `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`);
 </script>
 

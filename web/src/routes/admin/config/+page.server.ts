@@ -27,7 +27,8 @@ export function load({ locals }) {
 	return {
 		profiles: panel(async () => {
 			const [profiles, strategies] = await Promise.all([appConfig.profiles(target), appConfig.strategies()]);
-			return { profiles, strategies };
+			const withStrategy = profiles.map((profile) => ({ ...profile, strategyId: appConfig.defaultStrategy(strategies, profile.isFlags) }));
+			return { profiles: withStrategy, strategies };
 		}),
 		deployments: panel(() => appConfig.deployments(target))
 	};

@@ -1,71 +1,16 @@
-import { devices, expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { createQuiz, join, openGame, signIn, watch } from './helpers';
 
 /** Subject of the local issuer's host. */
 const HOST_ID = '11111111-1111-4111-8111-111111111111';
-const PHONE = devices['Pixel 7'];
-
-async function signIn(page: Page, user: 'host' | 'admin', path: string) {
-	await page.goto(path);
-	await page.getByRole('link', { name: `Sign in as ${user}` }).click();
-	await expect(page).toHaveURL(new RegExp(`${path}$`));
-}
-
-/** Fails the test on script errors and on violations of the content security policy. */
-function watch(page: Page): string[] {
-	const problems: string[] = [];
-	page.on('pageerror', (error) => problems.push(error.message));
-	page.on('console', (message) => {
-		if (message.type() === 'error' && /content security policy|hydrat/i.test(message.text())) problems.push(message.text());
-	});
-	return problems;
-}
-
-async function createQuiz(page: Page, title: string) {
-	await page.goto('/host');
-	await page.getByLabel('Title').fill(title);
-	await page.getByRole('button', { name: 'Create quiz' }).click();
-	await expect(page.getByRole('heading', { name: 'Edit quiz' })).toBeVisible();
-	for (const [number, question] of ['First question?', 'Second question?'].entries()) {
-		await page.getByRole('button', { name: 'Add question' }).click();
-		const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: `Question ${number + 1}` }) });
-		await card.getByLabel('Text').fill(question);
-		await card.getByRole('textbox', { name: 'Option 1' }).fill('Right');
-		await card.getByRole('textbox', { name: 'Option 2' }).fill('Wrong');
-		await card.getByRole('button', { name: 'Add option' }).click();
-		await card.getByRole('textbox', { name: 'Option 3' }).fill('Also wrong');
-	}
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Saved', { exact: true })).toBeVisible();
-	await page.reload();
-	await expect(page.getByLabel('Text').nth(1)).toHaveValue('Second question?');
-}
-
-async function join(browser: Browser, pin: string, nickname: string, byLink: boolean): Promise<Page> {
-	const page = await (await browser.newContext({ ...PHONE })).newPage();
-	if (byLink) {
-		await page.goto(`/join/${pin}`);
-	} else {
-		await page.goto('/');
-		await page.getByLabel('Game PIN').fill(`${pin.slice(0, 3)} ${pin.slice(3)}`);
-		await page.getByRole('button', { name: 'Continue' }).click();
-	}
-	await page.getByLabel('Nickname').fill(nickname);
-	await page.getByRole('button', { name: 'Join the game' }).click();
-	await expect(page.getByText('You are in.')).toBeVisible();
-	await expect(page.getByText('local / task local')).toBeVisible();
-	return page;
-}
-
 test('a host runs a game with two players', async ({ page: host, browser }) => {
 	const problems = watch(host);
 	const title = `Game ${Date.now()}`;
 	await signIn(host, 'host', '/host');
 	await createQuiz(host, title);
 
-	await host.goto('/host');
-	await host.getByRole('button', { name: `Play ${title}` }).click();
+	const pin = await openGame(host, title);
 	await expect(host.getByRole('img', { name: /QR code/ })).toBeVisible();
-	const pin = (await host.getByText(/^Game PIN\s*\d{6}$/).innerText()).replace(/\D/g, '');
 
 	const ann = await join(browser, pin, 'Ann', true);
 	const bob = await join(browser, pin, 'Bob', false);
@@ -107,15 +52,11 @@ test('a player survives lost connections and reloads', async ({ page: host, brow
 	const title = `Offline ${Date.now()}`;
 	await signIn(host, 'host', '/host');
 	await createQuiz(host, title);
-	await host.goto('/host');
-	await host.getByRole('button', { name: `Play ${title}` }).click();
-	const pin = (await host.getByText(/^Game PIN\s*\d{6}$/).innerText()).replace(/\D/g, '');
+	const pin = await openGame(host, title);
 	const ann = await join(browser, pin, 'Ann', true);
 
-	// Joining again from the same phone does not add a player.
+	// Opening the link again on the same phone leads back into the game and does not add a player.
 	await ann.goto(`/join/${pin}`);
-	await ann.getByLabel('Nickname').fill('Other');
-	await ann.getByRole('button', { name: 'Join the game' }).click();
 	await expect(ann.getByText('Ann', { exact: true })).toBeVisible();
 	await expect(host.getByText(/^1 of \d+ players$/)).toBeVisible();
 
@@ -132,6 +73,12 @@ test('a player survives lost connections and reloads', async ({ page: host, brow
 	await host.getByRole('button', { name: 'Skip to the answer' }).click();
 	await host.getByRole('button', { name: 'Skip to the next question' }).click();
 	await expect(ann.getByRole('heading', { name: 'Second question?' })).toBeVisible();
+
+	// The result shows up on an open page once the last question has timed out.
+	await host.goto('/host/results');
+	await expect(host.getByText('Your last game has no result here.')).toBeVisible();
+	await expect(host.getByRole('listitem').filter({ hasText: title })).toBeVisible({ timeout: 40_000 });
+	await expect(host.getByText('Your last game has no result here.')).toBeHidden();
 });
 
 test('a template goes through moderation into the marketplace', async ({ page: host, browser }) => {
@@ -156,12 +103,10 @@ test('a template goes through moderation into the marketplace', async ({ page: h
 	await expect(host.getByRole('heading', { name: 'Publications' })).toBeVisible();
 	await expect(host.getByRole('listitem').filter({ hasText: title })).toContainText('Waiting for an admin');
 
-	await admin.reload();
 	await admin.getByRole('button', { name: `Approve ${title}` }).click();
 	await expect(admin.getByText('Approved.')).toBeVisible();
 	await expect(admin.getByRole('button', { name: `Approve ${title}` })).toBeHidden();
 
-	await host.reload();
 	await expect(host.getByRole('listitem').filter({ hasText: title })).toContainText('Published');
 
 	const visitor = await (await browser.newContext()).newPage();
@@ -186,11 +131,9 @@ test('a template goes through moderation into the marketplace', async ({ page: h
 	await host.getByLabel('Description').fill('The same again');
 	await host.getByRole('button', { name: 'Submit for review' }).click();
 	await expect(host.getByRole('heading', { name: 'Publications' })).toBeVisible();
-	await admin.reload();
 	await admin.getByLabel(`Reason for rejecting ${title}`).fill('Already published');
 	await admin.getByRole('button', { name: `Reject ${title}` }).click();
 	await expect(admin.getByText('Rejected.')).toBeVisible();
-	await host.reload();
 	const rejected = host.getByRole('listitem').filter({ hasText: title }).filter({ hasText: 'Rejected' });
 	await expect(rejected).toContainText('Reason: Already published');
 	expect(problems).toEqual([]);

@@ -15,6 +15,11 @@ const SHOWN_DEPLOYMENTS = 15;
 const DEPLOYMENTS_PER_PAGE = 50;
 const MAX_DEPLOYMENT_PAGES = 20;
 const SUCCESSFUL = 'COMPLETE';
+/** Every other state is final. */
+const RUNNING_STATES = new Set<string>(['DEPLOYING', 'BAKING', 'VALIDATING', 'ROLLING_BACK']);
+const OWN_STRATEGY_PREFIX = 'quizhub-';
+const GRADUAL_SUFFIX = '-gradual';
+const INSTANT_SUFFIX = '-instant';
 /** Added to flags by AppConfig, so they differ between versions with the same settings. */
 const GENERATED_KEYS = new Set(['_createdAt', '_updatedAt']);
 const FEATURE_FLAGS_TYPE = 'AWS.AppConfig.FeatureFlags';
@@ -32,6 +37,8 @@ export interface ProfileView {
 	latestVersion: number | null;
 	/** Version of the last successful deployment. */
 	deployedVersion: number | null;
+	/** Number of the last deployment that has ended, successfully or not. */
+	endedDeployment: number | null;
 	/** Deployed content, or the latest one before the first deployment. Newer versions may have been rolled back. */
 	content: string;
 }
@@ -76,17 +83,22 @@ async function* deploymentPages({ application, environment }: AppConfigIds): Asy
 	}
 }
 
-/** Version of the last successful deployment of each profile, by profile name. */
-async function deployedVersions(ids: AppConfigIds, names: string[]): Promise<Map<string, number>> {
+const isRunning = ({ State }: DeploymentSummary) => State !== undefined && RUNNING_STATES.has(State);
+
+/** By profile name: the version of the last successful deployment, and the number of the last one that has ended. */
+async function pastDeployments(ids: AppConfigIds, names: string[]) {
 	const deployed = new Map<string, number>();
+	const ended = new Map<string, number>();
 	for await (const page of deploymentPages(ids)) {
-		for (const { ConfigurationName = '', ConfigurationVersion, State } of page) {
+		for (const deployment of page) {
+			const { ConfigurationName = '', ConfigurationVersion, DeploymentNumber = 0, State } = deployment;
+			if (!isRunning(deployment) && !ended.has(ConfigurationName)) ended.set(ConfigurationName, DeploymentNumber);
 			if (State !== SUCCESSFUL || deployed.has(ConfigurationName)) continue;
 			deployed.set(ConfigurationName, Number(ConfigurationVersion));
 		}
 		if (names.every((name) => deployed.has(name))) break;
 	}
-	return deployed;
+	return { deployed, ended };
 }
 
 async function hostedProfiles({ application }: AppConfigIds) {
@@ -96,7 +108,7 @@ async function hostedProfiles({ application }: AppConfigIds) {
 
 export async function profiles(ids: AppConfigIds): Promise<ProfileView[]> {
 	const hosted = await hostedProfiles(ids);
-	const deployed = await deployedVersions(
+	const { deployed, ended } = await pastDeployments(
 		ids,
 		hosted.map(({ Name = '' }) => Name)
 	);
@@ -106,7 +118,8 @@ export async function profiles(ids: AppConfigIds): Promise<ProfileView[]> {
 			const deployedVersion = deployed.get(name) ?? null;
 			const base = deployedVersion ?? latest;
 			const content = base === null ? '' : pretty(await contentOf(ids, id, base));
-			return { id, name, isFlags: Type === FEATURE_FLAGS_TYPE, latestVersion: latest, deployedVersion, content };
+			const endedDeployment = ended.get(name) ?? null;
+			return { id, name, isFlags: Type === FEATURE_FLAGS_TYPE, latestVersion: latest, deployedVersion, endedDeployment, content };
 		})
 	);
 }
@@ -130,25 +143,44 @@ function pretty(content: string): string {
 
 /** Newest first, including rolled back ones. */
 export async function deployments(ids: AppConfigIds) {
-	const { value: newest } = await deploymentPages(ids).next();
-	return (newest ?? []).slice(0, SHOWN_DEPLOYMENTS).map((deployment: DeploymentSummary) => ({
+	const newest: DeploymentSummary[] = (await deploymentPages(ids).next()).value ?? [];
+	return newest.slice(0, SHOWN_DEPLOYMENTS).map((deployment) => ({
 		number: deployment.DeploymentNumber ?? 0,
 		profile: deployment.ConfigurationName ?? '',
 		version: deployment.ConfigurationVersion ?? '',
 		state: deployment.State ?? '',
+		running: isRunning(deployment),
 		percent: deployment.PercentageComplete ?? 0,
 		startedAt: deployment.StartedAt?.toISOString() ?? null,
 		completedAt: deployment.CompletedAt?.toISOString() ?? null
 	}));
 }
 
-export async function strategies() {
+export interface Strategy {
+	id: string;
+	name: string;
+	minutes: number;
+}
+
+/** Those of this project first, before the ones that every account has. */
+export async function strategies(): Promise<Strategy[]> {
 	const { Items = [] } = await aws.appConfig.send(new ListDeploymentStrategiesCommand({ MaxResults: 50 }));
-	return Items.map((strategy) => ({
+	const all = Items.map((strategy) => ({
 		id: strategy.Id ?? '',
 		name: strategy.Name ?? '',
 		minutes: (strategy.DeploymentDurationInMinutes ?? 0) + (strategy.FinalBakeTimeInMinutes ?? 0)
 	}));
+	const isOwn = ({ name }: Strategy) => Number(name.startsWith(OWN_STRATEGY_PREFIX));
+	return all.sort((a, b) => isOwn(b) - isOwn(a) || a.name.localeCompare(b.name));
+}
+
+/**
+ * ID of the strategy to suggest. A bad flag has to be noticed before it reaches everyone. Other changes are wanted at
+ * once, and an environment takes no other deployment while a gradual one runs.
+ */
+export function defaultStrategy(available: Strategy[], isFlags: boolean): string {
+	const suffix = isFlags ? GRADUAL_SUFFIX : INSTANT_SUFFIX;
+	return (available.find(({ name }) => name.endsWith(suffix)) ?? available[0])?.id ?? '';
 }
 
 export interface Change {
@@ -164,7 +196,7 @@ export interface Change {
 export async function deploy(ids: AppConfigIds, change: Change): Promise<void> {
 	const profile = (await hostedProfiles(ids)).find(({ Id }) => Id === change.profileId);
 	const name = profile?.Name ?? '';
-	const deployed = (await deployedVersions(ids, [name])).get(name) ?? null;
+	const deployed = (await pastDeployments(ids, [name])).deployed.get(name) ?? null;
 	if (deployed !== change.deployedVersion) throw new StaleFormError();
 	const version = (await undeployedVersion(ids, change, deployed)) ?? (await createVersion(ids, change));
 	await aws.appConfig.send(

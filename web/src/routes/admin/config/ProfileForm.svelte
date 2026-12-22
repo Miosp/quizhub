@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { refreshAll } from '$app/navigation';
+	import { safeRefresh } from '#lib/auto-refresh.svelte.ts';
 	import { readFlags, setFlag } from '#lib/flags.ts';
 	import type { FormStatus } from '#lib/form-status.svelte.ts';
 
@@ -10,17 +10,27 @@
 		strategies,
 		status
 	}: {
-		profile: { id: string; name: string; isFlags: boolean; latestVersion: number | null; deployedVersion: number | null; content: string };
+		profile: {
+			id: string;
+			name: string;
+			isFlags: boolean;
+			latestVersion: number | null;
+			deployedVersion: number | null;
+			content: string;
+			/** Suggested at first. */
+			strategyId: string;
+		};
 		strategies: { id: string; name: string; minutes: number }[];
 		status: FormStatus;
 	} = $props();
 
 	let content = $state(untrack(() => profile.content));
+	let strategyId = $state(untrack(() => profile.strategyId));
 	const flags = $derived(profile.isFlags ? readFlags(content) : []);
 	const changed = $derived(content !== profile.content);
 </script>
 
-<form method="POST" action="?/deploy" class="sheet stack" use:enhance={status.submit({ reset: false, onFailure: () => void refreshAll() })}>
+<form method="POST" action="?/deploy" class="sheet stack" use:enhance={status.submit({ reset: false, onFailure: () => void safeRefresh() })}>
 	<h3>{profile.name} <span class="muted small">{profile.deployedVersion === null ? 'not deployed yet' : `deployed version ${profile.deployedVersion}`}</span></h3>
 	{#if profile.deployedVersion !== null && profile.latestVersion !== profile.deployedVersion}
 		<p class="muted small">Version {profile.latestVersion} exists but is not deployed. This form starts from the deployed version.</p>
@@ -50,7 +60,7 @@
 
 	<div class="row">
 		<label class="visually-hidden" for="strategy-{profile.id}">Deployment strategy</label>
-		<select id="strategy-{profile.id}" name="strategyId" required>
+		<select id="strategy-{profile.id}" name="strategyId" bind:value={strategyId} required>
 			{#each strategies as strategy (strategy.id)}<option value={strategy.id}>{strategy.name} ({strategy.minutes} min)</option>{/each}
 		</select>
 		<button class="primary" disabled={(!changed && profile.deployedVersion !== null) || status.pending}>Deploy</button>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
+	import { safeRefresh } from '#lib/auto-refresh.svelte.ts';
 	import FormMessage from '#lib/components/FormMessage.svelte';
 	import Waking from '#lib/components/Waking.svelte';
 	import { FormStatus } from '#lib/form-status.svelte.ts';
@@ -22,7 +22,7 @@
 		onFailure: (code) => {
 			if (code !== SUBMISSION_CHANGED) return;
 			forgetSubmissionId(quizId, sessionStorage);
-			void refreshAll();
+			void safeRefresh();
 		}
 	});
 </script>

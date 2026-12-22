@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { autoRefresh, DATABASE_LIMIT_MS, Latest } from '#lib/auto-refresh.svelte.ts';
 	import Deferred from '#lib/components/Deferred.svelte';
 	import { count, formatTime } from '#lib/format.ts';
 	import type { Submission } from '#lib/types.ts';
@@ -10,7 +11,14 @@
 		rejected: { label: 'Rejected', tone: 'bad' }
 	};
 
+	/** The other statuses are final. */
+	const OPEN_STATUSES = new Set<Submission['status']>(['pending', 'in_review']);
+	const REFRESH_MS = 5000;
+
 	let { data } = $props();
+	const submissions = new Latest(() => data.submissions);
+	const waiting = $derived(submissions.data?.some(({ status }) => OPEN_STATUSES.has(status)));
+	autoRefresh(() => (waiting && !submissions.loading ? REFRESH_MS : null), DATABASE_LIMIT_MS);
 </script>
 
 <svelte:head><title>Publications - QuizHub</title></svelte:head>

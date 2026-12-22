@@ -1,8 +1,13 @@
 <script lang="ts">
+	import { autoRefresh } from '#lib/auto-refresh.svelte.ts';
 	import PanelView from '#lib/components/PanelView.svelte';
 	import { formatTime } from '#lib/format.ts';
 
+	const REFRESH_MS = 10_000;
+
 	let { data } = $props();
+	const isToday = $derived(data.day === data.days[0]);
+	autoRefresh(() => (isToday ? REFRESH_MS : null));
 </script>
 
 <svelte:head><title>Activity - QuizHub</title></svelte:head>
@@ -16,20 +21,22 @@
 		</select>
 		<button>Show</button>
 	</form>
-	<PanelView title={data.day} panel={data.events}>
-		{#snippet children(events)}
-			<ul class="plain ledger">
-				{#each events as event (event.id)}
-					<li>
-						<details>
-							<summary><span class="numeric">{formatTime(event.time)}</span> {event.type} <span class="muted small">{event.source}</span></summary>
-							<pre>{event.detail}</pre>
-						</details>
-					</li>
-				{:else}<li>No events on this day.</li>{/each}
-			</ul>
-		{/snippet}
-	</PanelView>
+	{#key data.day}
+		<PanelView title={data.day} panel={data.events}>
+			{#snippet children(events)}
+				<ul class="plain ledger">
+					{#each events as event (event.id)}
+						<li>
+							<details>
+								<summary><span class="numeric">{formatTime(event.time)}</span> {event.type} <span class="muted small">{event.source}</span></summary>
+								<pre>{event.detail}</pre>
+							</details>
+						</li>
+					{:else}<li>No events on this day.</li>{/each}
+				</ul>
+			{/snippet}
+		</PanelView>
+	{/key}
 </div>
 
 <style>

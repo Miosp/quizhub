@@ -8,6 +8,7 @@
 
 	let { data, form } = $props();
 	const status = new FormStatus();
+	let edited = $state(false);
 </script>
 
 <svelte:head><title>Profile - QuizHub</title></svelte:head>
@@ -18,7 +19,7 @@
 		<Waking />
 	{:else}
 		{@const profile = data.profile.data}
-		<form method="POST" class="stack" use:enhance={status.submit({ reset: false })}>
+		<form method="POST" class="stack" use:enhance={status.submit({ reset: false, onSuccess: () => (edited = false) })}>
 			<div>
 				<label for="displayName">Display name</label>
 				<input
@@ -28,6 +29,7 @@
 					value={profile.displayName}
 					maxlength={MAX_DISPLAY_NAME_LENGTH}
 					autocomplete="name"
+					oninput={() => (edited = true)}
 					required
 				/>
 				<p class="muted small">Shown as the author of quizzes you publish from now on.</p>
@@ -35,7 +37,7 @@
 			<FormMessage {status} fallback={form && 'message' in form ? form.message : undefined} />
 			<div class="row">
 				<button class="primary" disabled={status.pending}>{status.pending ? 'Saving' : 'Save'}</button>
-				<span role="status">{form && 'saved' in form ? 'Saved' : ''}</span>
+				<span role="status">{form && 'saved' in form && !edited ? 'Saved' : ''}</span>
 			</div>
 		</form>
 		<dl class="facts">

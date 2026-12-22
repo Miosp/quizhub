@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { autoRefresh, ON_RETURN } from '#lib/auto-refresh.svelte.ts';
 	import Deferred from '#lib/components/Deferred.svelte';
 	import FormMessage from '#lib/components/FormMessage.svelte';
 	import { FormStatus } from '#lib/form-status.svelte.ts';
@@ -8,6 +9,8 @@
 	import type { QuizSummary } from '#lib/types.ts';
 
 	let { data, form } = $props();
+	// The plan can change in the meantime.
+	autoRefresh(() => ON_RETURN);
 	const creating = new FormStatus();
 	const status = new FormStatus();
 

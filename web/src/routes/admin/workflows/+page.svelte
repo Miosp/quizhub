@@ -1,16 +1,19 @@
 <script lang="ts">
-	import { refreshAll } from '$app/navigation';
+	import { autoRefresh, safeRefresh } from '#lib/auto-refresh.svelte.ts';
 	import PanelView from '#lib/components/PanelView.svelte';
 	import StateTag from '#lib/components/StateTag.svelte';
 	import { formatTime } from '#lib/format.ts';
 
+	const REFRESH_MS = 5000;
+
 	let { data } = $props();
+	autoRefresh(() => REFRESH_MS);
 </script>
 
 <svelte:head><title>Workflows - QuizHub</title></svelte:head>
 
 <div class="stack wide">
-	<div class="row between"><h1>Workflows</h1><button type="button" onclick={() => refreshAll()}>Refresh</button></div>
+	<div class="row between"><h1>Workflows</h1><button type="button" onclick={() => safeRefresh()}>Refresh</button></div>
 	{#each data.workflows as workflow (workflow.title)}
 		<PanelView title={workflow.title} panel={workflow.executions}>
 			{#snippet children(executions)}

@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { refreshAll } from '$app/navigation';
+	import { safeRefresh } from '#lib/auto-refresh.svelte.ts';
 
 	const RETRY_MS = 2500;
 	const GIVE_UP_AFTER_MS = 32_000;
 
 	/** Loads the data again and settles when it has arrived or failed. */
-	let { reload = refreshAll }: { reload?: () => Promise<unknown> } = $props();
+	let { reload = safeRefresh }: { reload?: () => Promise<unknown> } = $props();
 
 	let gaveUp = $state(false);
 	let round = $state(0);
