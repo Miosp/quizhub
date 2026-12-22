@@ -11,9 +11,10 @@ import { RustFunction } from './rust-function';
 const DAILY_RETENTION = Duration.days(35);
 const LOCK_MIN_RETENTION = Duration.days(7);
 const BACKUP_TIME = events.Schedule.cron({ hour: '5', minute: '0' });
-const RESTORE_TEST_PLAN_NAME = 'quizhub_monthly';
-/** First day of each month, after that day's backup window. */
-const RESTORE_TEST_SCHEDULE = 'cron(0 14 1 * ? *)';
+const RESTORE_TEST_PLAN_NAME = 'quizhub_weekly';
+/** After that day's backup window. */
+const RESTORE_TEST_SCHEDULE = 'cron(0 14 ? * THU *)';
+const RESTORE_TEST_START_WINDOW_HOURS = 1;
 const RESTORE_TEST_WINDOW_DAYS = 7;
 const RESTORED_TABLE_PREFIX = 'awsbackup-restore-test-';
 
@@ -43,6 +44,7 @@ export class DataProtectionStack extends Stack {
     const restoreTest = new backup.CfnRestoreTestingPlan(this, 'RestoreTest', {
       restoreTestingPlanName: RESTORE_TEST_PLAN_NAME,
       scheduleExpression: RESTORE_TEST_SCHEDULE,
+      startWindowHours: RESTORE_TEST_START_WINDOW_HOURS,
       recoveryPointSelection: {
         algorithm: 'LATEST_WITHIN_WINDOW',
         includeVaults: [vault.backupVaultArn],

@@ -159,8 +159,9 @@ exports[`template snapshot 1`] = `
           ],
           "SelectionWindowDays": 7,
         },
-        "RestoreTestingPlanName": "quizhub_monthly",
-        "ScheduleExpression": "cron(0 14 1 * ? *)",
+        "RestoreTestingPlanName": "quizhub_weekly",
+        "ScheduleExpression": "cron(0 14 ? * THU *)",
+        "StartWindowHours": 1,
         "Tags": [
           {
             "Key": "lifetime",
@@ -259,7 +260,7 @@ exports[`template snapshot 1`] = `
           ],
         },
         "ProtectedResourceType": "DynamoDB",
-        "RestoreTestingPlanName": "quizhub_monthly",
+        "RestoreTestingPlanName": "quizhub_weekly",
         "RestoreTestingSelectionName": "DynamoDB",
       },
       "Type": "AWS::Backup::RestoreTestingSelection",

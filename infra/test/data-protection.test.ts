@@ -65,9 +65,10 @@ test('selections match by tag value', () => {
   }
 });
 
-test('restore tests run monthly from this vault', () => {
+test('restore tests run every week from this vault', () => {
   template.hasResourceProperties('AWS::Backup::RestoreTestingPlan', {
-    ScheduleExpression: 'cron(0 14 1 * ? *)',
+    ScheduleExpression: 'cron(0 14 ? * THU *)',
+    StartWindowHours: 1,
     RecoveryPointSelection: {
       Algorithm: 'LATEST_WITHIN_WINDOW',
       RecoveryPointTypes: ['SNAPSHOT'],
