@@ -29,7 +29,7 @@ export class LoadBalancer extends Construct {
 
     this.alb = new elbv2.ApplicationLoadBalancer(this, 'Alb', {
       vpc: props.vpc,
-      internetFacing: false,
+      internetFacing: true,
       vpcSubnets: { subnets: props.vpc.isolatedSubnets },
       dropInvalidHeaderFields: true,
       idleTimeout: IDLE_TIMEOUT,
@@ -45,7 +45,7 @@ export class LoadBalancer extends Construct {
       protocol: elbv2.ApplicationProtocol.HTTPS,
       certificates: [acm.Certificate.fromCertificateArn(this, 'Certificate', props.certificateArn)],
       sslPolicy: elbv2.SslPolicy.TLS13_12_RES_PQ,
-      open: false,
+      open: true,
     });
   }
 
