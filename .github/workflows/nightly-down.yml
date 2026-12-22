@@ -16,7 +16,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # GitHub often starts scheduled runs hours late, in the middle of the day. To keep an environment up, set
+  # the end of its use, at most 24 hours ahead: gh variable set KEEP_UP_UNTIL --body 2027-02-01T18:00Z
+  gate:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    outputs:
+      hold: ${{ steps.decision.outputs.hold }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: decision
+        env:
+          KEEP_UP_UNTIL: ${{ vars.KEEP_UP_UNTIL }}
+        run: .github/scripts/hold-teardown.sh
+
   destroy:
+    needs: gate
+    # Also after a failed gate, which must not keep a stack alive.
+    if: ${{ !cancelled() && needs.gate.outputs.hold != 'true' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     environment: aws-nightly
