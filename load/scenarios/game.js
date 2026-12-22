@@ -27,7 +27,13 @@ export const options = {
       gracefulStop: '15s',
     },
   },
-  thresholds: { answers_in_time: ['rate>0.99'], failed_joins: ['count==0'] },
+  thresholds: {
+    answers_in_time: ['rate>0.99'],
+    failed_joins: ['count==0'],
+    // A bot that cannot poll never sees the question, so it has no late answer to count. A few failed polls are
+    // fine while tasks stop, because the next poll follows right away.
+    'http_req_failed{name:poll}': ['rate<0.01'],
+  },
 };
 
 const pin = required('GAME_PIN');

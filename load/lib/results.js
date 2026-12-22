@@ -8,6 +8,8 @@ const scenarioLine = (metrics) => {
   }
   const inTime = metrics.answers_in_time;
   if (inTime) parts.push(`answers in time ${inTime.values.passes}/${inTime.values.passes + inTime.values.fails}`);
+  const polls = metrics['http_req_failed{name:poll}'];
+  if (polls) parts.push(`failed polls ${polls.values.passes}/${polls.values.passes + polls.values.fails}`);
   return parts.length ? `${parts.join(', ')}\n` : '';
 };
 
