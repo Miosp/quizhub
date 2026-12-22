@@ -152,6 +152,17 @@ test('a duplicate event ends silently', async () => {
   expect(execution.calls.map(({ state }) => state)).toEqual(['Claim']);
 });
 
+test.each(['Claim', 'AwaitStart'])('%s outlasts the write conflicts of a long join storm', async (state) => {
+  const conflicts = 20;
+  const storm = (_: TaskCall, count: number) => {
+    if (count <= conflicts) throw new StateError('DynamoDb.TransactionConflictException');
+    return {};
+  };
+  const execution = await simulate(GAME_LOOP, event(), handler({ [state]: storm }));
+  expect(execution.status).toBe('SUCCEEDED');
+  expect(eventsOf(execution)).toEqual(['GameFinished']);
+});
+
 test('skipping a question or its reveal continues the game', async () => {
   const skip = () => ({});
   const execution = await simulate(GAME_LOOP, event(), handler({ OpenQuestion: skip, CloseQuestion: skip }));
@@ -203,6 +214,7 @@ test('waits until the load balancer sends traffic to the new web tasks', async (
 });
 
 test.each([
+  ['it cannot be claimed', { Claim: fail('DynamoDb.ValidationException') }],
   ['the host never starts', { AwaitStart: fail('States.Timeout') }],
   ['scoring keeps failing', { ScoreRound: fail('HandlerError') }],
   ['the phase was changed by someone else', { OpenQuestion: fail(CONDITION_FAILED) }],
@@ -212,6 +224,19 @@ test.each([
   expect(execution.error).toBe('GameAborted');
   expect(eventsOf(execution)).toEqual(['GameAborted']);
   expectRestored(execution);
+});
+
+test('a game is not aborted while another execution runs it', async () => {
+  const execution = await simulate(GAME_LOOP, event(), handler({ AwaitStart: fail('States.Timeout') }));
+  const [{ args }] = callsOf(execution, 'AbortGame');
+  expect(args.ConditionExpression).toContain(
+    'AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)',
+  );
+  expect(args.ExpressionAttributeValues).toEqual({
+    ':aborted': { S: 'aborted' },
+    ':finished': { S: 'finished' },
+    ':execution': { S: EXECUTION_ID },
+  });
 });
 
 test('a finished game is never reported as aborted', async () => {

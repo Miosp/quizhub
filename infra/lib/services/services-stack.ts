@@ -230,6 +230,7 @@ export class ServicesStack extends Stack {
       settings,
       alb: loadBalancer.alb,
       availabilityZones: this.zones,
+      webTargets,
       services: {
         web: services.web.service,
         game: services.game.service,
@@ -245,7 +246,7 @@ export class ServicesStack extends Stack {
     new CfnOutput(this, 'GameLoopArn', { value: this.workflows.gameLoop.stateMachineArn });
     new CfnOutput(this, 'PublishTemplateArn', { value: this.workflows.publishTemplate.stateMachineArn });
     new CfnOutput(this, 'ConfigApplicationId', { value: runtimeConfig.application.applicationId });
-    new CfnOutput(this, 'RolloutStrategyId', { value: runtimeConfig.rolloutStrategy.deploymentStrategyId });
+    new CfnOutput(this, 'RolloutStrategyId', { value: runtimeConfig.gradualStrategy.deploymentStrategyId });
     for (const taskId of ONE_OFF_TASK_IDS) {
       new CfnOutput(this, `${taskId}SecurityGroupId`, { value: oneOffTasks.securityGroups[taskId].securityGroupId });
       new CfnOutput(this, `${taskId}TaskFamily`, { value: oneOffTasks.taskDefinitions[taskId].family });

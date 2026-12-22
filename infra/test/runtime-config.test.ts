@@ -1,3 +1,4 @@
+import { REQUEST_TIMEOUT } from '../lib/services/fargate-service';
 import { FREEFORM_PROFILES } from '../lib/services/runtime-config';
 
 interface Schema {
@@ -34,3 +35,11 @@ test.each(PROFILES)('%s uses the dialect AppConfig supports and rejects unknown 
   expect(schema.additionalProperties).not.toBe(true);
   expect(schema.additionalProperties).toBeDefined();
 });
+
+test.each(['upstream_timeout_ms', 'join_retry_budget_ms'])(
+  '%s always ends before the proxy gives up on the request',
+  (setting) => {
+    const { schema } = Object.fromEntries(PROFILES).resilience;
+    expect(schema.properties[setting].maximum).toBeLessThan(REQUEST_TIMEOUT.toMilliseconds());
+  },
+);

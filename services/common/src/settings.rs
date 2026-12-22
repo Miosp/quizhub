@@ -17,7 +17,6 @@ pub trait Profile: DeserializeOwned + Default {
 #[serde(default)]
 pub struct Features {
     pub double_points: Flag,
-    pub marketplace_enabled: Flag,
     /// Deliberately broken answer check, used to demonstrate automatic rollback.
     pub answer_check_v2: Flag,
 }
@@ -91,8 +90,8 @@ pub struct Resilience {
     pub upstream_timeout_ms: u32,
     /// Extra attempts of idempotent requests after connection and gateway errors.
     pub upstream_retries: u32,
-    /// How long a join retries write conflicts before it answers that the game is busy. It must stay below web's
-    /// timeout for writes, which the schema of the profile ensures.
+    /// How long a join retries write conflicts before it answers that the game is busy. Like the timeout, it must
+    /// stay below the limit of the proxy in front of every service, which the schema of the profile ensures.
     pub join_retry_budget_ms: u32,
 }
 
@@ -108,7 +107,7 @@ impl Resilience {
 
 impl Default for Resilience {
     fn default() -> Self {
-        Self { upstream_timeout_ms: 2000, upstream_retries: 2, join_retry_budget_ms: 1500 }
+        Self { upstream_timeout_ms: 1800, upstream_retries: 2, join_retry_budget_ms: 1500 }
     }
 }
 
@@ -160,7 +159,7 @@ mod tests {
 
     #[test]
     fn resilience_defaults_match_the_deployed_profile() {
-        let deployed = r#"{"upstream_timeout_ms":2000,"upstream_retries":2,"join_retry_budget_ms":1500}"#;
+        let deployed = r#"{"upstream_timeout_ms":1800,"upstream_retries":2,"join_retry_budget_ms":1500}"#;
         assert_eq!(serde_json::from_str::<Resilience>(deployed).unwrap(), Resilience::default());
     }
 

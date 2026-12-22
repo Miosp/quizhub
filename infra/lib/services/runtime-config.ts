@@ -4,10 +4,15 @@ import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 import { EnvironmentSettings } from './environments';
+import { REQUEST_TIMEOUT } from './fargate-service';
 
 const AGENT_PORT = 2772;
 const EVENTBRIDGE_EXTENSION = 'AWS.AppConfig.DeploymentNotificationsToEventBridge';
-const ALL_AT_ONCE = appconfig.RolloutStrategy.linear({ growthFactor: 100, deploymentDuration: Duration.minutes(0) });
+const INSTANT = appconfig.RolloutStrategy.linear({
+  growthFactor: 100,
+  deploymentDuration: Duration.minutes(0),
+  finalBakeTime: Duration.minutes(0),
+});
 const GRADUAL = appconfig.RolloutStrategy.linear({
   growthFactor: 20,
   deploymentDuration: Duration.minutes(5),
@@ -17,7 +22,6 @@ const GRADUAL = appconfig.RolloutStrategy.linear({
 const FLAGS: Record<string, boolean> = {
   double_points: false,
   maintenance_banner: false,
-  marketplace_enabled: true,
   answer_check_v2: false,
 };
 
@@ -31,9 +35,10 @@ const FEATURE_FLAGS = {
 };
 
 const integer = (minimum: number, maximum: number) => ({ type: 'integer', minimum, maximum });
-/** web/src/lib/server/services/client.ts */
-const WEB_READ_TIMEOUT_MS = 4000;
-const WEB_WRITE_TIMEOUT_MS = 10_000;
+/** Left for a service to answer by itself after it has given up on a call or a write. */
+const ANSWER_MARGIN_MS = 200;
+/** The proxy between the services ends every request after its own timeout, so longer waits have no effect. */
+const MAX_WAIT_MS = REQUEST_TIMEOUT.toMilliseconds() - ANSWER_MARGIN_MS;
 
 const objectSchema = (properties: Record<string, object>) => ({
   type: 'object',
@@ -76,14 +81,13 @@ export const FREEFORM_PROFILES = {
     },
   },
   resilience: {
-    content: { upstream_timeout_ms: 2000, upstream_retries: 2, join_retry_budget_ms: 1500 },
+    content: { upstream_timeout_ms: 1800, upstream_retries: 2, join_retry_budget_ms: 1500 },
     schema: {
       $schema: SCHEMA_DIALECT,
       ...objectSchema({
-        // Below the timeouts of web, 4 s for reads and 10 s for writes, so that web gets the service's answer.
-        upstream_timeout_ms: integer(100, WEB_READ_TIMEOUT_MS - 1000),
+        upstream_timeout_ms: integer(100, MAX_WAIT_MS),
         upstream_retries: integer(0, 5),
-        join_retry_budget_ms: integer(100, WEB_WRITE_TIMEOUT_MS / 2),
+        join_retry_budget_ms: integer(100, MAX_WAIT_MS),
       }),
     },
   },
@@ -98,8 +102,8 @@ export interface RuntimeConfigProps {
 export class RuntimeConfig extends Construct {
   readonly application: appconfig.Application;
   readonly environment: appconfig.Environment;
-  /** For deployments made while the environment is running. */
-  readonly rolloutStrategy: appconfig.DeploymentStrategy;
+  /** For changes that the rollback alarms should watch. */
+  readonly gradualStrategy: appconfig.DeploymentStrategy;
 
   constructor(scope: Construct, id: string, props: RuntimeConfigProps) {
     super(scope, id);
@@ -115,10 +119,14 @@ export class RuntimeConfig extends Construct {
       deletionProtectionCheck,
     });
 
-    // The first version of each profile goes out at once; nothing is running yet.
-    const initialStrategy = new appconfig.DeploymentStrategy(this, 'InitialStrategy', { rolloutStrategy: ALL_AT_ONCE });
-    this.rolloutStrategy = new appconfig.DeploymentStrategy(this, 'RolloutStrategy', {
-      rolloutStrategy: props.settings.gradualRollout ? GRADUAL : ALL_AT_ONCE,
+    // The admin pages tell the strategies apart by their names.
+    const instantStrategy = new appconfig.DeploymentStrategy(this, 'InstantStrategy', {
+      deploymentStrategyName: `quizhub-${props.settings.name}-instant`,
+      rolloutStrategy: INSTANT,
+    });
+    this.gradualStrategy = new appconfig.DeploymentStrategy(this, 'GradualStrategy', {
+      deploymentStrategyName: `quizhub-${props.settings.name}-gradual`,
+      rolloutStrategy: GRADUAL,
     });
 
     const profile = (
@@ -131,7 +139,8 @@ export class RuntimeConfig extends Construct {
         name,
         content: appconfig.ConfigurationContent.fromInlineJson(JSON.stringify(content)),
         deployTo: [this.environment],
-        deploymentStrategy: initialStrategy,
+        // Nothing is running yet when the first version goes out.
+        deploymentStrategy: instantStrategy,
         deletionProtectionCheck,
         ...options,
       });

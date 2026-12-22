@@ -57,7 +57,7 @@ exports[`demo template snapshot 1`] = `
     },
     "RolloutStrategyId": {
       "Value": {
-        "Ref": "RuntimeConfigRolloutStrategy20EA7EB8",
+        "Ref": "RuntimeConfigGradualStrategyEA5EEE8B",
       },
     },
   },
@@ -1851,7 +1851,7 @@ exports[`demo template snapshot 1`] = `
           "Fn::Join": [
             "",
             [
-              "{"QueryLanguage":"JSONata","StartAt":"ReadEvent","States":{"ReadEvent":{"Type":"Pass","Assign":{"gameId":"{% $states.input.detail.gameId %}","questionCount":"{% $states.input.detail.questionCount %}","answerWindowMs":"{% $states.input.detail.answerWindowMs %}","revealMs":"{% $states.input.detail.revealMs %}","gameAborted":false,"restoreFailed":false,"otherGameChecks":0},"Output":{},"Next":"Claim"},"Claim":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET loopExecution = :execution","ConditionExpression":"attribute_exists(pk) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)","ExpressionAttributeValues":{":execution":{"S":"{% $states.context.Execution.Id %}"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"DuplicateEvent"}],"Next":"Play"},"DuplicateEvent":{"Type":"Succeed"},"Play":{"Type":"Parallel","Branches":[{"StartAt":"PrepareCapacity","States":{"PrepareCapacity":{"Type":"Map","Items":["web","game"],"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"RaiseMinimum","States":{"RaiseMinimum":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:applicationautoscaling:registerScalableTarget","Arguments":{"ServiceNamespace":"ecs","ScalableDimension":"ecs:service:DesiredCount","ResourceId":"{% 'service/",
+              "{"QueryLanguage":"JSONata","StartAt":"ReadEvent","States":{"ReadEvent":{"Type":"Pass","Assign":{"gameId":"{% $states.input.detail.gameId %}","questionCount":"{% $states.input.detail.questionCount %}","answerWindowMs":"{% $states.input.detail.answerWindowMs %}","revealMs":"{% $states.input.detail.revealMs %}","gameAborted":false,"restoreFailed":false,"otherGameChecks":0},"Output":{},"Next":"Claim"},"Claim":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET loopExecution = :execution","ConditionExpression":"attribute_exists(pk) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)","ExpressionAttributeValues":{":execution":{"S":"{% $states.context.Execution.Id %}"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"DuplicateEvent"},{"ErrorEquals":["States.ALL"],"Next":"AbortGame","Assign":{"gameAborted":true}}],"Next":"Play"},"DuplicateEvent":{"Type":"Succeed"},"Play":{"Type":"Parallel","Branches":[{"StartAt":"PrepareCapacity","States":{"PrepareCapacity":{"Type":"Map","Items":["web","game"],"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"RaiseMinimum","States":{"RaiseMinimum":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:applicationautoscaling:registerScalableTarget","Arguments":{"ServiceNamespace":"ecs","ScalableDimension":"ecs:service:DesiredCount","ResourceId":"{% 'service/",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -1863,18 +1863,18 @@ exports[`demo template snapshot 1`] = `
               {
                 "Ref": "LoadBalancerAlbHttpsWebGroupAD244021",
               },
-              ""},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Assign":{"healthy":"{% $count($states.result.TargetHealthDescriptions[TargetHealth.State = 'healthy']) >= 6 %}"},"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AwaitStart"}],"Next":"IsCapacityReady"},"IsCapacityReady":{"Type":"Choice","Choices":[{"Condition":"{% ($ready and $healthy) or $polls >= 36 %}","Next":"AwaitStart"}],"Default":"WaitForCapacity"},"WaitForCapacity":{"Type":"Wait","Seconds":5,"Next":"CheckCapacity"},"AwaitStart":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET startToken = :token","ConditionExpression":"attribute_exists(pk) AND attribute_not_exists(startRequested)","ExpressionAttributeValues":{":token":{"S":"{% $states.context.Task.Token %}"}}},"TimeoutSeconds":3600,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"PlayQuestions"}],"Next":"PlayQuestions"},"PlayQuestions":{"Type":"Map","Items":"{% [0..$questionCount - 1] %}","MaxConcurrency":1,"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"StartQuestion","States":{"StartQuestion":{"Type":"Pass","Assign":{"questionIndex":"{% $states.input %}"},"Output":{},"Next":"OpenQuestion"},"OpenQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :open, questionIndex = :index, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"{% $questionIndex = 0 ? 'attribute_exists(pk) AND (phase = :from OR (phase = :open AND questionIndex = :index))' : 'attribute_exists(pk) AND ((phase = :from AND questionIndex = :previous) OR (phase = :open AND questionIndex = :index))' %}","ExpressionAttributeValues":"{% $merge([{ ':open': {'S': 'open'}, ':from': {'S': $questionIndex = 0 ? 'lobby' : 'closed'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $answerWindowMs)}, ':token': {'S': $states.context.Task.Token} }, $questionIndex = 0 ? {} : {':previous': {'N': $string($questionIndex - 1)}}]) %}"},"TimeoutSeconds":"{% $max([1, $ceil($answerWindowMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"AwaitInFlightAnswers"}],"Next":"AwaitInFlightAnswers"},"AwaitInFlightAnswers":{"Type":"Wait","Seconds":1,"Next":"ScoreRound"},"ScoreRound":{"Type":"Task","Resource":"arn:aws:states:::lambda:invoke","Arguments":{"FunctionName":"",
+              ""},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Assign":{"healthy":"{% $count($states.result.TargetHealthDescriptions[TargetHealth.State = 'healthy']) >= 6 %}"},"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AwaitStart"}],"Next":"IsCapacityReady"},"IsCapacityReady":{"Type":"Choice","Choices":[{"Condition":"{% ($ready and $healthy) or $polls >= 36 %}","Next":"AwaitStart"}],"Default":"WaitForCapacity"},"WaitForCapacity":{"Type":"Wait","Seconds":5,"Next":"CheckCapacity"},"AwaitStart":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET startToken = :token","ConditionExpression":"attribute_exists(pk) AND attribute_not_exists(startRequested)","ExpressionAttributeValues":{":token":{"S":"{% $states.context.Task.Token %}"}}},"TimeoutSeconds":3600,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"PlayQuestions"}],"Next":"PlayQuestions"},"PlayQuestions":{"Type":"Map","Items":"{% [0..$questionCount - 1] %}","MaxConcurrency":1,"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"StartQuestion","States":{"StartQuestion":{"Type":"Pass","Assign":{"questionIndex":"{% $states.input %}"},"Output":{},"Next":"OpenQuestion"},"OpenQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :open, questionIndex = :index, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"{% $questionIndex = 0 ? 'attribute_exists(pk) AND (phase = :from OR (phase = :open AND questionIndex = :index))' : 'attribute_exists(pk) AND ((phase = :from AND questionIndex = :previous) OR (phase = :open AND questionIndex = :index))' %}","ExpressionAttributeValues":"{% $merge([{ ':open': {'S': 'open'}, ':from': {'S': $questionIndex = 0 ? 'lobby' : 'closed'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $answerWindowMs)}, ':token': {'S': $states.context.Task.Token} }, $questionIndex = 0 ? {} : {':previous': {'N': $string($questionIndex - 1)}}]) %}"},"TimeoutSeconds":"{% $max([1, $ceil($answerWindowMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"AwaitInFlightAnswers"}],"Next":"AwaitInFlightAnswers"},"AwaitInFlightAnswers":{"Type":"Wait","Seconds":1,"Next":"ScoreRound"},"ScoreRound":{"Type":"Task","Resource":"arn:aws:states:::lambda:invoke","Arguments":{"FunctionName":"",
               {
                 "Fn::GetAtt": [
                   "FunctionsScoreRound55B9A796",
                   "Arn",
                 ],
               },
-              "","Payload":{"gameId":"{% $gameId %}","questionIndex":"{% $questionIndex %}"}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["Lambda.ServiceException","Lambda.AWSLambdaException","Lambda.SdkClientException","Lambda.TooManyRequestsException","Lambda.Unknown","HandlerError","Runtime.ExitError","Sandbox.Timedout","States.Timeout"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"CloseQuestion"},"CloseQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :closed, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"attribute_exists(pk) AND phase IN (:open, :closed) AND questionIndex = :index","ExpressionAttributeValues":"{% { ':closed': {'S': 'closed'}, ':open': {'S': 'open'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $revealMs)}, ':token': {'S': $states.context.Task.Token} } %}"},"TimeoutSeconds":"{% $max([1, $ceil($revealMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"QuestionDone"}],"Next":"QuestionDone"},"QuestionDone":{"Type":"Succeed","Output":{}}}},"Output":{},"Next":"FinishGame"},"FinishGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :finished REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk)","ExpressionAttributeValues":{":finished":{"S":"finished"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"EmitGameFinished"},"EmitGameFinished":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
+              "","Payload":{"gameId":"{% $gameId %}","questionIndex":"{% $questionIndex %}"}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["Lambda.ServiceException","Lambda.AWSLambdaException","Lambda.SdkClientException","Lambda.TooManyRequestsException","Lambda.Unknown","HandlerError","Runtime.ExitError","Sandbox.Timedout","States.Timeout"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"CloseQuestion"},"CloseQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :closed, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"attribute_exists(pk) AND phase IN (:open, :closed) AND questionIndex = :index","ExpressionAttributeValues":"{% { ':closed': {'S': 'closed'}, ':open': {'S': 'open'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $revealMs)}, ':token': {'S': $states.context.Task.Token} } %}"},"TimeoutSeconds":"{% $max([1, $ceil($revealMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"QuestionDone"}],"Next":"QuestionDone"},"QuestionDone":{"Type":"Succeed","Output":{}}}},"Output":{},"Next":"FinishGame"},"FinishGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :finished REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk)","ExpressionAttributeValues":{":finished":{"S":"finished"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"EmitGameFinished"},"EmitGameFinished":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
               {
                 "Ref": "MessagingBus52612CDD",
               },
-              "","Source":"quizhub.game","DetailType":"GameFinished","Detail":{"gameId":"{% $gameId %}"}}]},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Output":{},"End":true}}}],"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AbortGame","Assign":{"gameAborted":true}}],"Next":"CheckOtherGames"},"AbortGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :aborted REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk) AND NOT phase IN (:finished, :aborted)","ExpressionAttributeValues":{":aborted":{"S":"aborted"},":finished":{"S":"finished"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"CheckOtherGames"},{"ErrorEquals":["States.ALL"],"Next":"EmitGameAborted"}],"Next":"EmitGameAborted"},"EmitGameAborted":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
+              "","Source":"quizhub.game","DetailType":"GameFinished","Detail":{"gameId":"{% $gameId %}"}}]},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Output":{},"End":true}}}],"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AbortGame","Assign":{"gameAborted":true}}],"Next":"CheckOtherGames"},"AbortGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :aborted REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk) AND NOT phase IN (:finished, :aborted) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)","ExpressionAttributeValues":{":aborted":{"S":"aborted"},":finished":{"S":"finished"},":execution":{"S":"{% $states.context.Execution.Id %}"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"CheckOtherGames"},{"ErrorEquals":["States.ALL"],"Next":"EmitGameAborted"}],"Next":"EmitGameAborted"},"EmitGameAborted":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
               {
                 "Ref": "MessagingBus52612CDD",
               },
@@ -2979,7 +2979,7 @@ exports[`demo template snapshot 1`] = `
           "Fn::Join": [
             "",
             [
-              "{"start":"-PT1H","widgets":[{"type":"alarm","width":24,"height":3,"x":0,"y":0,"properties":{"title":"Alarms","alarms":["",
+              "{"start":"-PT1H","widgets":[{"type":"alarm","width":16,"height":6,"x":0,"y":0,"properties":{"title":"Alarms","alarms":["",
               {
                 "Fn::GetAtt": [
                   "RollbackAlarmsGameErrorsDF8AD4F9",
@@ -3021,57 +3021,7 @@ exports[`demo template snapshot 1`] = `
                   "Arn",
                 ],
               },
-              ""]}},{"type":"metric","width":8,"height":6,"x":0,"y":3,"properties":{"view":"timeSeries","title":"Requests per zone","region":"",
-              {
-                "Ref": "AWS::Region",
-              },
-              "","metrics":[["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1a","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1a","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1b","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1b","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1c","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1c","period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":3,"properties":{"view":"timeSeries","title":"Response time p95 per zone (s)","region":"",
-              {
-                "Ref": "AWS::Region",
-              },
-              "","metrics":[["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1a","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1a","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1b","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1b","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1c","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1c","period":60,"stat":"p95"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":3,"properties":{"view":"timeSeries","title":"HTTP 5xx","region":"",
+              ""]}},{"type":"metric","width":8,"height":6,"x":16,"y":0,"properties":{"view":"timeSeries","title":"HTTP 5xx","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -3096,11 +3046,107 @@ exports[`demo template snapshot 1`] = `
                   "LoadBalancerFullName",
                 ],
               },
-              "",{"id":"requests","visible":false,"period":60,"stat":"Sum"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","web-demo",{"label":"web","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","game-demo",{"label":"game","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","library-demo",{"label":"library","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","hosts-demo",{"label":"hosts","period":60,"stat":"Sum","yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":9,"properties":{"view":"timeSeries","title":"Running tasks","region":"",
+              "",{"id":"requests","visible":false,"period":60,"stat":"Sum"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","web-demo",{"label":"web","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","game-demo",{"label":"game","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","library-demo",{"label":"library","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","hosts-demo",{"label":"hosts","period":60,"stat":"Sum","yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":6,"properties":{"view":"timeSeries","title":"Requests per zone","region":"",
               {
                 "Ref": "AWS::Region",
               },
-              "","metrics":[["AWS/ECS","CPUUtilization","ClusterName","",
+              "","metrics":[["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1a","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1a","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1b","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1b","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1c","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1c","period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":6,"properties":{"view":"timeSeries","title":"Response time p95 per zone (s)","region":"",
+              {
+                "Ref": "AWS::Region",
+              },
+              "","metrics":[["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1a","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1a","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1b","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1b","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1c","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1c","period":60,"stat":"p95"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":6,"properties":{"view":"timeSeries","title":"Healthy web targets per zone","region":"",
+              {
+                "Ref": "AWS::Region",
+              },
+              "","stacked":true,"metrics":[["AWS/ApplicationELB","HealthyHostCount","AvailabilityZone","eu-central-1a","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "","TargetGroup","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlbHttpsWebGroupAD244021",
+                  "TargetGroupFullName",
+                ],
+              },
+              "",{"label":"eu-central-1a","period":60,"stat":"Minimum"}],["AWS/ApplicationELB","HealthyHostCount","AvailabilityZone","eu-central-1b","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "","TargetGroup","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlbHttpsWebGroupAD244021",
+                  "TargetGroupFullName",
+                ],
+              },
+              "",{"label":"eu-central-1b","period":60,"stat":"Minimum"}],["AWS/ApplicationELB","HealthyHostCount","AvailabilityZone","eu-central-1c","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "","TargetGroup","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlbHttpsWebGroupAD244021",
+                  "TargetGroupFullName",
+                ],
+              },
+              "",{"label":"eu-central-1c","period":60,"stat":"Minimum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":12,"properties":{"view":"timeSeries","title":"Running tasks","region":"",
+              {
+                "Ref": "AWS::Region",
+              },
+              "","metrics":[["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -3111,7 +3157,7 @@ exports[`demo template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"web","period":60,"stat":"SampleCount"}],["AWS/ECS","CPUUtilization","ClusterName","",
+              "",{"label":"web","period":60,"stat":"Maximum"}],["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -3122,7 +3168,7 @@ exports[`demo template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"game","period":60,"stat":"SampleCount"}],["AWS/ECS","CPUUtilization","ClusterName","",
+              "",{"label":"game","period":60,"stat":"Maximum"}],["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -3133,7 +3179,7 @@ exports[`demo template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"library","period":60,"stat":"SampleCount"}],["AWS/ECS","CPUUtilization","ClusterName","",
+              "",{"label":"library","period":60,"stat":"Maximum"}],["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -3144,7 +3190,7 @@ exports[`demo template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"hosts","period":60,"stat":"SampleCount"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":9,"properties":{"view":"timeSeries","title":"CPU (%)","region":"",
+              "",{"label":"hosts","period":60,"stat":"Maximum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":12,"properties":{"view":"timeSeries","title":"CPU (%)","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -3192,7 +3238,7 @@ exports[`demo template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":9,"properties":{"view":"timeSeries","title":"Memory (%)","region":"",
+              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":12,"properties":{"view":"timeSeries","title":"Memory (%)","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -3240,15 +3286,15 @@ exports[`demo template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":15,"properties":{"view":"timeSeries","title":"Aurora","region":"",
+              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":18,"properties":{"view":"timeSeries","title":"Aurora","region":"",
               {
                 "Ref": "AWS::Region",
               },
-              "","metrics":[["AWS/RDS","ServerlessDatabaseCapacity","DBClusterIdentifier","quizhub",{"period":60}],["AWS/RDS","DatabaseConnections","DBClusterIdentifier","quizhub",{"period":60,"yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":15,"properties":{"view":"timeSeries","title":"Game table","region":"",
+              "","metrics":[["AWS/RDS","ServerlessDatabaseCapacity","DBClusterIdentifier","quizhub",{"period":60}],["AWS/RDS","DatabaseConnections","DBClusterIdentifier","quizhub",{"period":60,"yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":18,"properties":{"view":"timeSeries","title":"Game table","region":"",
               {
                 "Ref": "AWS::Region",
               },
-              "","metrics":[["AWS/DynamoDB","ConditionalCheckFailedRequests","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","TransactionConflict","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","ReadThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","WriteThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":15,"properties":{"view":"timeSeries","title":"Workflows and dead letters","region":"",
+              "","metrics":[["AWS/DynamoDB","ConditionalCheckFailedRequests","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","TransactionConflict","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","ReadThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","WriteThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":18,"properties":{"view":"timeSeries","title":"Workflows and dead letters","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -3936,12 +3982,30 @@ exports[`demo template snapshot 1`] = `
       },
       "Type": "AWS::AppConfig::ExtensionAssociation",
     },
-    "RuntimeConfigInitialStrategy3B620427": {
+    "RuntimeConfigGradualStrategyEA5EEE8B": {
+      "Properties": {
+        "DeploymentDurationInMinutes": 5,
+        "FinalBakeTimeInMinutes": 5,
+        "GrowthFactor": 20,
+        "GrowthType": "LINEAR",
+        "Name": "quizhub-demo-gradual",
+        "ReplicateTo": "NONE",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "session",
+          },
+        ],
+      },
+      "Type": "AWS::AppConfig::DeploymentStrategy",
+    },
+    "RuntimeConfigInstantStrategy7CAB6A20": {
       "Properties": {
         "DeploymentDurationInMinutes": 0,
+        "FinalBakeTimeInMinutes": 0,
         "GrowthFactor": 100,
         "GrowthType": "LINEAR",
-        "Name": "Servicesdemo-RuntimeConfig-InitialStrategy-4A2ED5D1",
+        "Name": "quizhub-demo-instant",
         "ReplicateTo": "NONE",
         "Tags": [
           {
@@ -3979,7 +4043,7 @@ exports[`demo template snapshot 1`] = `
         "ConfigurationProfileId": {
           "Ref": "RuntimeConfigProfilefeaturesConfigurationProfile10D299F3",
         },
-        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"maintenance_banner":{"name":"maintenance_banner"},"marketplace_enabled":{"name":"marketplace_enabled"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"maintenance_banner":{"enabled":false},"marketplace_enabled":{"enabled":true},"answer_check_v2":{"enabled":false}}}",
+        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"maintenance_banner":{"name":"maintenance_banner"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"maintenance_banner":{"enabled":false},"answer_check_v2":{"enabled":false}}}",
         "ContentType": "application/json",
       },
       "Type": "AWS::AppConfig::HostedConfigurationVersion",
@@ -3997,7 +4061,7 @@ exports[`demo template snapshot 1`] = `
           "Ref": "RuntimeConfigProfilefeaturesD5D31D23",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -4065,7 +4129,7 @@ exports[`demo template snapshot 1`] = `
           "Ref": "RuntimeConfigProfilegamesettingsA0980614",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -4118,7 +4182,7 @@ exports[`demo template snapshot 1`] = `
           "Ref": "RuntimeConfigProfileplansECC913F3",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -4156,7 +4220,7 @@ exports[`demo template snapshot 1`] = `
         "ConfigurationProfileId": {
           "Ref": "RuntimeConfigProfileresilienceConfigurationProfileE0AEF245",
         },
-        "Content": "{"upstream_timeout_ms":2000,"upstream_retries":2,"join_retry_budget_ms":1500}",
+        "Content": "{"upstream_timeout_ms":1800,"upstream_retries":2,"join_retry_budget_ms":1500}",
         "ContentType": "application/json",
       },
       "Type": "AWS::AppConfig::HostedConfigurationVersion",
@@ -4179,7 +4243,7 @@ exports[`demo template snapshot 1`] = `
         "Type": "AWS.Freeform",
         "Validators": [
           {
-            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":3000},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":5000}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
+            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":1800},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":1800}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
             "Type": "JSON_SCHEMA",
           },
         ],
@@ -4201,7 +4265,7 @@ exports[`demo template snapshot 1`] = `
           "Ref": "RuntimeConfigProfileresilience8E667857",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -4214,23 +4278,6 @@ exports[`demo template snapshot 1`] = `
         ],
       },
       "Type": "AWS::AppConfig::Deployment",
-    },
-    "RuntimeConfigRolloutStrategy20EA7EB8": {
-      "Properties": {
-        "DeploymentDurationInMinutes": 5,
-        "FinalBakeTimeInMinutes": 5,
-        "GrowthFactor": 20,
-        "GrowthType": "LINEAR",
-        "Name": "Servicesdemo-RuntimeConfig-RolloutStrategy-504B5271",
-        "ReplicateTo": "NONE",
-        "Tags": [
-          {
-            "Key": "lifetime",
-            "Value": "session",
-          },
-        ],
-      },
-      "Type": "AWS::AppConfig::DeploymentStrategy",
     },
     "SchedulerRoleForTarget71231a35D9FF09": {
       "Properties": {
@@ -4676,7 +4723,7 @@ exports[`demo template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -5289,7 +5336,7 @@ exports[`demo template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -5899,7 +5946,7 @@ exports[`demo template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -6617,7 +6664,7 @@ exports[`demo template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -7400,7 +7447,7 @@ exports[`dev template snapshot 1`] = `
     },
     "RolloutStrategyId": {
       "Value": {
-        "Ref": "RuntimeConfigRolloutStrategy20EA7EB8",
+        "Ref": "RuntimeConfigGradualStrategyEA5EEE8B",
       },
     },
   },
@@ -9194,7 +9241,7 @@ exports[`dev template snapshot 1`] = `
           "Fn::Join": [
             "",
             [
-              "{"QueryLanguage":"JSONata","StartAt":"ReadEvent","States":{"ReadEvent":{"Type":"Pass","Assign":{"gameId":"{% $states.input.detail.gameId %}","questionCount":"{% $states.input.detail.questionCount %}","answerWindowMs":"{% $states.input.detail.answerWindowMs %}","revealMs":"{% $states.input.detail.revealMs %}","gameAborted":false,"restoreFailed":false,"otherGameChecks":0},"Output":{},"Next":"Claim"},"Claim":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET loopExecution = :execution","ConditionExpression":"attribute_exists(pk) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)","ExpressionAttributeValues":{":execution":{"S":"{% $states.context.Execution.Id %}"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"DuplicateEvent"}],"Next":"Play"},"DuplicateEvent":{"Type":"Succeed"},"Play":{"Type":"Parallel","Branches":[{"StartAt":"PrepareCapacity","States":{"PrepareCapacity":{"Type":"Map","Items":["web","game"],"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"RaiseMinimum","States":{"RaiseMinimum":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:applicationautoscaling:registerScalableTarget","Arguments":{"ServiceNamespace":"ecs","ScalableDimension":"ecs:service:DesiredCount","ResourceId":"{% 'service/",
+              "{"QueryLanguage":"JSONata","StartAt":"ReadEvent","States":{"ReadEvent":{"Type":"Pass","Assign":{"gameId":"{% $states.input.detail.gameId %}","questionCount":"{% $states.input.detail.questionCount %}","answerWindowMs":"{% $states.input.detail.answerWindowMs %}","revealMs":"{% $states.input.detail.revealMs %}","gameAborted":false,"restoreFailed":false,"otherGameChecks":0},"Output":{},"Next":"Claim"},"Claim":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET loopExecution = :execution","ConditionExpression":"attribute_exists(pk) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)","ExpressionAttributeValues":{":execution":{"S":"{% $states.context.Execution.Id %}"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"DuplicateEvent"},{"ErrorEquals":["States.ALL"],"Next":"AbortGame","Assign":{"gameAborted":true}}],"Next":"Play"},"DuplicateEvent":{"Type":"Succeed"},"Play":{"Type":"Parallel","Branches":[{"StartAt":"PrepareCapacity","States":{"PrepareCapacity":{"Type":"Map","Items":["web","game"],"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"RaiseMinimum","States":{"RaiseMinimum":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:applicationautoscaling:registerScalableTarget","Arguments":{"ServiceNamespace":"ecs","ScalableDimension":"ecs:service:DesiredCount","ResourceId":"{% 'service/",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -9206,18 +9253,18 @@ exports[`dev template snapshot 1`] = `
               {
                 "Ref": "LoadBalancerAlbHttpsWebGroupAD244021",
               },
-              ""},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Assign":{"healthy":"{% $count($states.result.TargetHealthDescriptions[TargetHealth.State = 'healthy']) >= 2 %}"},"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AwaitStart"}],"Next":"IsCapacityReady"},"IsCapacityReady":{"Type":"Choice","Choices":[{"Condition":"{% ($ready and $healthy) or $polls >= 36 %}","Next":"AwaitStart"}],"Default":"WaitForCapacity"},"WaitForCapacity":{"Type":"Wait","Seconds":5,"Next":"CheckCapacity"},"AwaitStart":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET startToken = :token","ConditionExpression":"attribute_exists(pk) AND attribute_not_exists(startRequested)","ExpressionAttributeValues":{":token":{"S":"{% $states.context.Task.Token %}"}}},"TimeoutSeconds":3600,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"PlayQuestions"}],"Next":"PlayQuestions"},"PlayQuestions":{"Type":"Map","Items":"{% [0..$questionCount - 1] %}","MaxConcurrency":1,"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"StartQuestion","States":{"StartQuestion":{"Type":"Pass","Assign":{"questionIndex":"{% $states.input %}"},"Output":{},"Next":"OpenQuestion"},"OpenQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :open, questionIndex = :index, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"{% $questionIndex = 0 ? 'attribute_exists(pk) AND (phase = :from OR (phase = :open AND questionIndex = :index))' : 'attribute_exists(pk) AND ((phase = :from AND questionIndex = :previous) OR (phase = :open AND questionIndex = :index))' %}","ExpressionAttributeValues":"{% $merge([{ ':open': {'S': 'open'}, ':from': {'S': $questionIndex = 0 ? 'lobby' : 'closed'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $answerWindowMs)}, ':token': {'S': $states.context.Task.Token} }, $questionIndex = 0 ? {} : {':previous': {'N': $string($questionIndex - 1)}}]) %}"},"TimeoutSeconds":"{% $max([1, $ceil($answerWindowMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"AwaitInFlightAnswers"}],"Next":"AwaitInFlightAnswers"},"AwaitInFlightAnswers":{"Type":"Wait","Seconds":1,"Next":"ScoreRound"},"ScoreRound":{"Type":"Task","Resource":"arn:aws:states:::lambda:invoke","Arguments":{"FunctionName":"",
+              ""},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Assign":{"healthy":"{% $count($states.result.TargetHealthDescriptions[TargetHealth.State = 'healthy']) >= 2 %}"},"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AwaitStart"}],"Next":"IsCapacityReady"},"IsCapacityReady":{"Type":"Choice","Choices":[{"Condition":"{% ($ready and $healthy) or $polls >= 36 %}","Next":"AwaitStart"}],"Default":"WaitForCapacity"},"WaitForCapacity":{"Type":"Wait","Seconds":5,"Next":"CheckCapacity"},"AwaitStart":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET startToken = :token","ConditionExpression":"attribute_exists(pk) AND attribute_not_exists(startRequested)","ExpressionAttributeValues":{":token":{"S":"{% $states.context.Task.Token %}"}}},"TimeoutSeconds":3600,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"PlayQuestions"}],"Next":"PlayQuestions"},"PlayQuestions":{"Type":"Map","Items":"{% [0..$questionCount - 1] %}","MaxConcurrency":1,"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"StartQuestion","States":{"StartQuestion":{"Type":"Pass","Assign":{"questionIndex":"{% $states.input %}"},"Output":{},"Next":"OpenQuestion"},"OpenQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :open, questionIndex = :index, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"{% $questionIndex = 0 ? 'attribute_exists(pk) AND (phase = :from OR (phase = :open AND questionIndex = :index))' : 'attribute_exists(pk) AND ((phase = :from AND questionIndex = :previous) OR (phase = :open AND questionIndex = :index))' %}","ExpressionAttributeValues":"{% $merge([{ ':open': {'S': 'open'}, ':from': {'S': $questionIndex = 0 ? 'lobby' : 'closed'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $answerWindowMs)}, ':token': {'S': $states.context.Task.Token} }, $questionIndex = 0 ? {} : {':previous': {'N': $string($questionIndex - 1)}}]) %}"},"TimeoutSeconds":"{% $max([1, $ceil($answerWindowMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"AwaitInFlightAnswers"}],"Next":"AwaitInFlightAnswers"},"AwaitInFlightAnswers":{"Type":"Wait","Seconds":1,"Next":"ScoreRound"},"ScoreRound":{"Type":"Task","Resource":"arn:aws:states:::lambda:invoke","Arguments":{"FunctionName":"",
               {
                 "Fn::GetAtt": [
                   "FunctionsScoreRound55B9A796",
                   "Arn",
                 ],
               },
-              "","Payload":{"gameId":"{% $gameId %}","questionIndex":"{% $questionIndex %}"}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["Lambda.ServiceException","Lambda.AWSLambdaException","Lambda.SdkClientException","Lambda.TooManyRequestsException","Lambda.Unknown","HandlerError","Runtime.ExitError","Sandbox.Timedout","States.Timeout"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"CloseQuestion"},"CloseQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :closed, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"attribute_exists(pk) AND phase IN (:open, :closed) AND questionIndex = :index","ExpressionAttributeValues":"{% { ':closed': {'S': 'closed'}, ':open': {'S': 'open'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $revealMs)}, ':token': {'S': $states.context.Task.Token} } %}"},"TimeoutSeconds":"{% $max([1, $ceil($revealMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"QuestionDone"}],"Next":"QuestionDone"},"QuestionDone":{"Type":"Succeed","Output":{}}}},"Output":{},"Next":"FinishGame"},"FinishGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :finished REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk)","ExpressionAttributeValues":{":finished":{"S":"finished"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"EmitGameFinished"},"EmitGameFinished":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
+              "","Payload":{"gameId":"{% $gameId %}","questionIndex":"{% $questionIndex %}"}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["Lambda.ServiceException","Lambda.AWSLambdaException","Lambda.SdkClientException","Lambda.TooManyRequestsException","Lambda.Unknown","HandlerError","Runtime.ExitError","Sandbox.Timedout","States.Timeout"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"CloseQuestion"},"CloseQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :closed, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"attribute_exists(pk) AND phase IN (:open, :closed) AND questionIndex = :index","ExpressionAttributeValues":"{% { ':closed': {'S': 'closed'}, ':open': {'S': 'open'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $revealMs)}, ':token': {'S': $states.context.Task.Token} } %}"},"TimeoutSeconds":"{% $max([1, $ceil($revealMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"QuestionDone"}],"Next":"QuestionDone"},"QuestionDone":{"Type":"Succeed","Output":{}}}},"Output":{},"Next":"FinishGame"},"FinishGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :finished REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk)","ExpressionAttributeValues":{":finished":{"S":"finished"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"EmitGameFinished"},"EmitGameFinished":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
               {
                 "Ref": "MessagingBus52612CDD",
               },
-              "","Source":"quizhub.game","DetailType":"GameFinished","Detail":{"gameId":"{% $gameId %}"}}]},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Output":{},"End":true}}}],"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AbortGame","Assign":{"gameAborted":true}}],"Next":"CheckOtherGames"},"AbortGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :aborted REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk) AND NOT phase IN (:finished, :aborted)","ExpressionAttributeValues":{":aborted":{"S":"aborted"},":finished":{"S":"finished"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"CheckOtherGames"},{"ErrorEquals":["States.ALL"],"Next":"EmitGameAborted"}],"Next":"EmitGameAborted"},"EmitGameAborted":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
+              "","Source":"quizhub.game","DetailType":"GameFinished","Detail":{"gameId":"{% $gameId %}"}}]},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Output":{},"End":true}}}],"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AbortGame","Assign":{"gameAborted":true}}],"Next":"CheckOtherGames"},"AbortGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :aborted REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk) AND NOT phase IN (:finished, :aborted) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)","ExpressionAttributeValues":{":aborted":{"S":"aborted"},":finished":{"S":"finished"},":execution":{"S":"{% $states.context.Execution.Id %}"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"CheckOtherGames"},{"ErrorEquals":["States.ALL"],"Next":"EmitGameAborted"}],"Next":"EmitGameAborted"},"EmitGameAborted":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
               {
                 "Ref": "MessagingBus52612CDD",
               },
@@ -10322,7 +10369,7 @@ exports[`dev template snapshot 1`] = `
           "Fn::Join": [
             "",
             [
-              "{"start":"-PT1H","widgets":[{"type":"alarm","width":24,"height":3,"x":0,"y":0,"properties":{"title":"Alarms","alarms":["",
+              "{"start":"-PT1H","widgets":[{"type":"alarm","width":16,"height":6,"x":0,"y":0,"properties":{"title":"Alarms","alarms":["",
               {
                 "Fn::GetAtt": [
                   "RollbackAlarmsGameErrorsDF8AD4F9",
@@ -10364,57 +10411,7 @@ exports[`dev template snapshot 1`] = `
                   "Arn",
                 ],
               },
-              ""]}},{"type":"metric","width":8,"height":6,"x":0,"y":3,"properties":{"view":"timeSeries","title":"Requests per zone","region":"",
-              {
-                "Ref": "AWS::Region",
-              },
-              "","metrics":[["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1a","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1a","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1b","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1b","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1c","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1c","period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":3,"properties":{"view":"timeSeries","title":"Response time p95 per zone (s)","region":"",
-              {
-                "Ref": "AWS::Region",
-              },
-              "","metrics":[["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1a","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1a","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1b","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1b","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1c","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1c","period":60,"stat":"p95"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":3,"properties":{"view":"timeSeries","title":"HTTP 5xx","region":"",
+              ""]}},{"type":"metric","width":8,"height":6,"x":16,"y":0,"properties":{"view":"timeSeries","title":"HTTP 5xx","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -10439,11 +10436,107 @@ exports[`dev template snapshot 1`] = `
                   "LoadBalancerFullName",
                 ],
               },
-              "",{"id":"requests","visible":false,"period":60,"stat":"Sum"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","web-dev",{"label":"web","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","game-dev",{"label":"game","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","library-dev",{"label":"library","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","hosts-dev",{"label":"hosts","period":60,"stat":"Sum","yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":9,"properties":{"view":"timeSeries","title":"Running tasks","region":"",
+              "",{"id":"requests","visible":false,"period":60,"stat":"Sum"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","web-dev",{"label":"web","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","game-dev",{"label":"game","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","library-dev",{"label":"library","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","hosts-dev",{"label":"hosts","period":60,"stat":"Sum","yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":6,"properties":{"view":"timeSeries","title":"Requests per zone","region":"",
               {
                 "Ref": "AWS::Region",
               },
-              "","metrics":[["AWS/ECS","CPUUtilization","ClusterName","",
+              "","metrics":[["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1a","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1a","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1b","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1b","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1c","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1c","period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":6,"properties":{"view":"timeSeries","title":"Response time p95 per zone (s)","region":"",
+              {
+                "Ref": "AWS::Region",
+              },
+              "","metrics":[["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1a","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1a","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1b","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1b","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1c","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1c","period":60,"stat":"p95"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":6,"properties":{"view":"timeSeries","title":"Healthy web targets per zone","region":"",
+              {
+                "Ref": "AWS::Region",
+              },
+              "","stacked":true,"metrics":[["AWS/ApplicationELB","HealthyHostCount","AvailabilityZone","eu-central-1a","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "","TargetGroup","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlbHttpsWebGroupAD244021",
+                  "TargetGroupFullName",
+                ],
+              },
+              "",{"label":"eu-central-1a","period":60,"stat":"Minimum"}],["AWS/ApplicationELB","HealthyHostCount","AvailabilityZone","eu-central-1b","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "","TargetGroup","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlbHttpsWebGroupAD244021",
+                  "TargetGroupFullName",
+                ],
+              },
+              "",{"label":"eu-central-1b","period":60,"stat":"Minimum"}],["AWS/ApplicationELB","HealthyHostCount","AvailabilityZone","eu-central-1c","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "","TargetGroup","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlbHttpsWebGroupAD244021",
+                  "TargetGroupFullName",
+                ],
+              },
+              "",{"label":"eu-central-1c","period":60,"stat":"Minimum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":12,"properties":{"view":"timeSeries","title":"Running tasks","region":"",
+              {
+                "Ref": "AWS::Region",
+              },
+              "","metrics":[["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -10454,7 +10547,7 @@ exports[`dev template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"web","period":60,"stat":"SampleCount"}],["AWS/ECS","CPUUtilization","ClusterName","",
+              "",{"label":"web","period":60,"stat":"Maximum"}],["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -10465,7 +10558,7 @@ exports[`dev template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"game","period":60,"stat":"SampleCount"}],["AWS/ECS","CPUUtilization","ClusterName","",
+              "",{"label":"game","period":60,"stat":"Maximum"}],["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -10476,7 +10569,7 @@ exports[`dev template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"library","period":60,"stat":"SampleCount"}],["AWS/ECS","CPUUtilization","ClusterName","",
+              "",{"label":"library","period":60,"stat":"Maximum"}],["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -10487,7 +10580,7 @@ exports[`dev template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"hosts","period":60,"stat":"SampleCount"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":9,"properties":{"view":"timeSeries","title":"CPU (%)","region":"",
+              "",{"label":"hosts","period":60,"stat":"Maximum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":12,"properties":{"view":"timeSeries","title":"CPU (%)","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -10535,7 +10628,7 @@ exports[`dev template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":9,"properties":{"view":"timeSeries","title":"Memory (%)","region":"",
+              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":12,"properties":{"view":"timeSeries","title":"Memory (%)","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -10583,15 +10676,15 @@ exports[`dev template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":15,"properties":{"view":"timeSeries","title":"Aurora","region":"",
+              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":18,"properties":{"view":"timeSeries","title":"Aurora","region":"",
               {
                 "Ref": "AWS::Region",
               },
-              "","metrics":[["AWS/RDS","ServerlessDatabaseCapacity","DBClusterIdentifier","quizhub",{"period":60}],["AWS/RDS","DatabaseConnections","DBClusterIdentifier","quizhub",{"period":60,"yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":15,"properties":{"view":"timeSeries","title":"Game table","region":"",
+              "","metrics":[["AWS/RDS","ServerlessDatabaseCapacity","DBClusterIdentifier","quizhub",{"period":60}],["AWS/RDS","DatabaseConnections","DBClusterIdentifier","quizhub",{"period":60,"yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":18,"properties":{"view":"timeSeries","title":"Game table","region":"",
               {
                 "Ref": "AWS::Region",
               },
-              "","metrics":[["AWS/DynamoDB","ConditionalCheckFailedRequests","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","TransactionConflict","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","ReadThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","WriteThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":15,"properties":{"view":"timeSeries","title":"Workflows and dead letters","region":"",
+              "","metrics":[["AWS/DynamoDB","ConditionalCheckFailedRequests","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","TransactionConflict","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","ReadThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","WriteThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":18,"properties":{"view":"timeSeries","title":"Workflows and dead letters","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -11279,12 +11372,30 @@ exports[`dev template snapshot 1`] = `
       },
       "Type": "AWS::AppConfig::ExtensionAssociation",
     },
-    "RuntimeConfigInitialStrategy3B620427": {
+    "RuntimeConfigGradualStrategyEA5EEE8B": {
+      "Properties": {
+        "DeploymentDurationInMinutes": 5,
+        "FinalBakeTimeInMinutes": 5,
+        "GrowthFactor": 20,
+        "GrowthType": "LINEAR",
+        "Name": "quizhub-dev-gradual",
+        "ReplicateTo": "NONE",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "session",
+          },
+        ],
+      },
+      "Type": "AWS::AppConfig::DeploymentStrategy",
+    },
+    "RuntimeConfigInstantStrategy7CAB6A20": {
       "Properties": {
         "DeploymentDurationInMinutes": 0,
+        "FinalBakeTimeInMinutes": 0,
         "GrowthFactor": 100,
         "GrowthType": "LINEAR",
-        "Name": "Servicesdev-RuntimeConfig-InitialStrategy-FE0420F0",
+        "Name": "quizhub-dev-instant",
         "ReplicateTo": "NONE",
         "Tags": [
           {
@@ -11322,7 +11433,7 @@ exports[`dev template snapshot 1`] = `
         "ConfigurationProfileId": {
           "Ref": "RuntimeConfigProfilefeaturesConfigurationProfile10D299F3",
         },
-        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"maintenance_banner":{"name":"maintenance_banner"},"marketplace_enabled":{"name":"marketplace_enabled"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"maintenance_banner":{"enabled":false},"marketplace_enabled":{"enabled":true},"answer_check_v2":{"enabled":false}}}",
+        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"maintenance_banner":{"name":"maintenance_banner"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"maintenance_banner":{"enabled":false},"answer_check_v2":{"enabled":false}}}",
         "ContentType": "application/json",
       },
       "Type": "AWS::AppConfig::HostedConfigurationVersion",
@@ -11340,7 +11451,7 @@ exports[`dev template snapshot 1`] = `
           "Ref": "RuntimeConfigProfilefeaturesD5D31D23",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -11408,7 +11519,7 @@ exports[`dev template snapshot 1`] = `
           "Ref": "RuntimeConfigProfilegamesettingsA0980614",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -11461,7 +11572,7 @@ exports[`dev template snapshot 1`] = `
           "Ref": "RuntimeConfigProfileplansECC913F3",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -11499,7 +11610,7 @@ exports[`dev template snapshot 1`] = `
         "ConfigurationProfileId": {
           "Ref": "RuntimeConfigProfileresilienceConfigurationProfileE0AEF245",
         },
-        "Content": "{"upstream_timeout_ms":2000,"upstream_retries":2,"join_retry_budget_ms":1500}",
+        "Content": "{"upstream_timeout_ms":1800,"upstream_retries":2,"join_retry_budget_ms":1500}",
         "ContentType": "application/json",
       },
       "Type": "AWS::AppConfig::HostedConfigurationVersion",
@@ -11522,7 +11633,7 @@ exports[`dev template snapshot 1`] = `
         "Type": "AWS.Freeform",
         "Validators": [
           {
-            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":3000},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":5000}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
+            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":1800},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":1800}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
             "Type": "JSON_SCHEMA",
           },
         ],
@@ -11544,7 +11655,7 @@ exports[`dev template snapshot 1`] = `
           "Ref": "RuntimeConfigProfileresilience8E667857",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -11557,22 +11668,6 @@ exports[`dev template snapshot 1`] = `
         ],
       },
       "Type": "AWS::AppConfig::Deployment",
-    },
-    "RuntimeConfigRolloutStrategy20EA7EB8": {
-      "Properties": {
-        "DeploymentDurationInMinutes": 0,
-        "GrowthFactor": 100,
-        "GrowthType": "LINEAR",
-        "Name": "Servicesdev-RuntimeConfig-RolloutStrategy-8CB6C3A8",
-        "ReplicateTo": "NONE",
-        "Tags": [
-          {
-            "Key": "lifetime",
-            "Value": "session",
-          },
-        ],
-      },
-      "Type": "AWS::AppConfig::DeploymentStrategy",
     },
     "SchedulerRoleForTarget71231a35D9FF09": {
       "Properties": {
@@ -12008,7 +12103,7 @@ exports[`dev template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -12611,7 +12706,7 @@ exports[`dev template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -13211,7 +13306,7 @@ exports[`dev template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -13919,7 +14014,7 @@ exports[`dev template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -14692,7 +14787,7 @@ exports[`the integration test stack template snapshot 1`] = `
     },
     "RolloutStrategyId": {
       "Value": {
-        "Ref": "RuntimeConfigRolloutStrategy20EA7EB8",
+        "Ref": "RuntimeConfigGradualStrategyEA5EEE8B",
       },
     },
   },
@@ -16271,7 +16366,7 @@ exports[`the integration test stack template snapshot 1`] = `
           "Fn::Join": [
             "",
             [
-              "{"QueryLanguage":"JSONata","StartAt":"ReadEvent","States":{"ReadEvent":{"Type":"Pass","Assign":{"gameId":"{% $states.input.detail.gameId %}","questionCount":"{% $states.input.detail.questionCount %}","answerWindowMs":"{% $states.input.detail.answerWindowMs %}","revealMs":"{% $states.input.detail.revealMs %}","gameAborted":false,"restoreFailed":false,"otherGameChecks":0},"Output":{},"Next":"Claim"},"Claim":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET loopExecution = :execution","ConditionExpression":"attribute_exists(pk) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)","ExpressionAttributeValues":{":execution":{"S":"{% $states.context.Execution.Id %}"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"DuplicateEvent"}],"Next":"Play"},"DuplicateEvent":{"Type":"Succeed"},"Play":{"Type":"Parallel","Branches":[{"StartAt":"PrepareCapacity","States":{"PrepareCapacity":{"Type":"Map","Items":["web","game"],"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"RaiseMinimum","States":{"RaiseMinimum":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:applicationautoscaling:registerScalableTarget","Arguments":{"ServiceNamespace":"ecs","ScalableDimension":"ecs:service:DesiredCount","ResourceId":"{% 'service/",
+              "{"QueryLanguage":"JSONata","StartAt":"ReadEvent","States":{"ReadEvent":{"Type":"Pass","Assign":{"gameId":"{% $states.input.detail.gameId %}","questionCount":"{% $states.input.detail.questionCount %}","answerWindowMs":"{% $states.input.detail.answerWindowMs %}","revealMs":"{% $states.input.detail.revealMs %}","gameAborted":false,"restoreFailed":false,"otherGameChecks":0},"Output":{},"Next":"Claim"},"Claim":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET loopExecution = :execution","ConditionExpression":"attribute_exists(pk) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)","ExpressionAttributeValues":{":execution":{"S":"{% $states.context.Execution.Id %}"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"DuplicateEvent"},{"ErrorEquals":["States.ALL"],"Next":"AbortGame","Assign":{"gameAborted":true}}],"Next":"Play"},"DuplicateEvent":{"Type":"Succeed"},"Play":{"Type":"Parallel","Branches":[{"StartAt":"PrepareCapacity","States":{"PrepareCapacity":{"Type":"Map","Items":["web","game"],"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"RaiseMinimum","States":{"RaiseMinimum":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:applicationautoscaling:registerScalableTarget","Arguments":{"ServiceNamespace":"ecs","ScalableDimension":"ecs:service:DesiredCount","ResourceId":"{% 'service/",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -16283,18 +16378,18 @@ exports[`the integration test stack template snapshot 1`] = `
               {
                 "Ref": "LoadBalancerAlbHttpsWebGroupAD244021",
               },
-              ""},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Assign":{"healthy":"{% $count($states.result.TargetHealthDescriptions[TargetHealth.State = 'healthy']) >= 1 %}"},"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AwaitStart"}],"Next":"IsCapacityReady"},"IsCapacityReady":{"Type":"Choice","Choices":[{"Condition":"{% ($ready and $healthy) or $polls >= 36 %}","Next":"AwaitStart"}],"Default":"WaitForCapacity"},"WaitForCapacity":{"Type":"Wait","Seconds":5,"Next":"CheckCapacity"},"AwaitStart":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET startToken = :token","ConditionExpression":"attribute_exists(pk) AND attribute_not_exists(startRequested)","ExpressionAttributeValues":{":token":{"S":"{% $states.context.Task.Token %}"}}},"TimeoutSeconds":3600,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"PlayQuestions"}],"Next":"PlayQuestions"},"PlayQuestions":{"Type":"Map","Items":"{% [0..$questionCount - 1] %}","MaxConcurrency":1,"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"StartQuestion","States":{"StartQuestion":{"Type":"Pass","Assign":{"questionIndex":"{% $states.input %}"},"Output":{},"Next":"OpenQuestion"},"OpenQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :open, questionIndex = :index, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"{% $questionIndex = 0 ? 'attribute_exists(pk) AND (phase = :from OR (phase = :open AND questionIndex = :index))' : 'attribute_exists(pk) AND ((phase = :from AND questionIndex = :previous) OR (phase = :open AND questionIndex = :index))' %}","ExpressionAttributeValues":"{% $merge([{ ':open': {'S': 'open'}, ':from': {'S': $questionIndex = 0 ? 'lobby' : 'closed'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $answerWindowMs)}, ':token': {'S': $states.context.Task.Token} }, $questionIndex = 0 ? {} : {':previous': {'N': $string($questionIndex - 1)}}]) %}"},"TimeoutSeconds":"{% $max([1, $ceil($answerWindowMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"AwaitInFlightAnswers"}],"Next":"AwaitInFlightAnswers"},"AwaitInFlightAnswers":{"Type":"Wait","Seconds":1,"Next":"ScoreRound"},"ScoreRound":{"Type":"Task","Resource":"arn:aws:states:::lambda:invoke","Arguments":{"FunctionName":"",
+              ""},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Assign":{"healthy":"{% $count($states.result.TargetHealthDescriptions[TargetHealth.State = 'healthy']) >= 1 %}"},"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AwaitStart"}],"Next":"IsCapacityReady"},"IsCapacityReady":{"Type":"Choice","Choices":[{"Condition":"{% ($ready and $healthy) or $polls >= 36 %}","Next":"AwaitStart"}],"Default":"WaitForCapacity"},"WaitForCapacity":{"Type":"Wait","Seconds":5,"Next":"CheckCapacity"},"AwaitStart":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET startToken = :token","ConditionExpression":"attribute_exists(pk) AND attribute_not_exists(startRequested)","ExpressionAttributeValues":{":token":{"S":"{% $states.context.Task.Token %}"}}},"TimeoutSeconds":3600,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"PlayQuestions"}],"Next":"PlayQuestions"},"PlayQuestions":{"Type":"Map","Items":"{% [0..$questionCount - 1] %}","MaxConcurrency":1,"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"StartQuestion","States":{"StartQuestion":{"Type":"Pass","Assign":{"questionIndex":"{% $states.input %}"},"Output":{},"Next":"OpenQuestion"},"OpenQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :open, questionIndex = :index, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"{% $questionIndex = 0 ? 'attribute_exists(pk) AND (phase = :from OR (phase = :open AND questionIndex = :index))' : 'attribute_exists(pk) AND ((phase = :from AND questionIndex = :previous) OR (phase = :open AND questionIndex = :index))' %}","ExpressionAttributeValues":"{% $merge([{ ':open': {'S': 'open'}, ':from': {'S': $questionIndex = 0 ? 'lobby' : 'closed'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $answerWindowMs)}, ':token': {'S': $states.context.Task.Token} }, $questionIndex = 0 ? {} : {':previous': {'N': $string($questionIndex - 1)}}]) %}"},"TimeoutSeconds":"{% $max([1, $ceil($answerWindowMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"AwaitInFlightAnswers"}],"Next":"AwaitInFlightAnswers"},"AwaitInFlightAnswers":{"Type":"Wait","Seconds":1,"Next":"ScoreRound"},"ScoreRound":{"Type":"Task","Resource":"arn:aws:states:::lambda:invoke","Arguments":{"FunctionName":"",
               {
                 "Fn::GetAtt": [
                   "FunctionsScoreRound55B9A796",
                   "Arn",
                 ],
               },
-              "","Payload":{"gameId":"{% $gameId %}","questionIndex":"{% $questionIndex %}"}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["Lambda.ServiceException","Lambda.AWSLambdaException","Lambda.SdkClientException","Lambda.TooManyRequestsException","Lambda.Unknown","HandlerError","Runtime.ExitError","Sandbox.Timedout","States.Timeout"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"CloseQuestion"},"CloseQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :closed, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"attribute_exists(pk) AND phase IN (:open, :closed) AND questionIndex = :index","ExpressionAttributeValues":"{% { ':closed': {'S': 'closed'}, ':open': {'S': 'open'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $revealMs)}, ':token': {'S': $states.context.Task.Token} } %}"},"TimeoutSeconds":"{% $max([1, $ceil($revealMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"QuestionDone"}],"Next":"QuestionDone"},"QuestionDone":{"Type":"Succeed","Output":{}}}},"Output":{},"Next":"FinishGame"},"FinishGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :finished REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk)","ExpressionAttributeValues":{":finished":{"S":"finished"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"EmitGameFinished"},"EmitGameFinished":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
+              "","Payload":{"gameId":"{% $gameId %}","questionIndex":"{% $questionIndex %}"}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["Lambda.ServiceException","Lambda.AWSLambdaException","Lambda.SdkClientException","Lambda.TooManyRequestsException","Lambda.Unknown","HandlerError","Runtime.ExitError","Sandbox.Timedout","States.Timeout"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"CloseQuestion"},"CloseQuestion":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :closed, phaseStartedAt = :now, phaseEndsAt = :end, phaseToken = :token","ConditionExpression":"attribute_exists(pk) AND phase IN (:open, :closed) AND questionIndex = :index","ExpressionAttributeValues":"{% { ':closed': {'S': 'closed'}, ':open': {'S': 'open'}, ':index': {'N': $string($questionIndex)}, ':now': {'N': $string($millis())}, ':end': {'N': $string($millis() + $revealMs)}, ':token': {'S': $states.context.Task.Token} } %}"},"TimeoutSeconds":"{% $max([1, $ceil($revealMs / 1000)]) %}","Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["States.Timeout"],"Next":"QuestionDone"}],"Next":"QuestionDone"},"QuestionDone":{"Type":"Succeed","Output":{}}}},"Output":{},"Next":"FinishGame"},"FinishGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :finished REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk)","ExpressionAttributeValues":{":finished":{"S":"finished"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Next":"EmitGameFinished"},"EmitGameFinished":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
               {
                 "Ref": "MessagingBus52612CDD",
               },
-              "","Source":"quizhub.game","DetailType":"GameFinished","Detail":{"gameId":"{% $gameId %}"}}]},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Output":{},"End":true}}}],"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AbortGame","Assign":{"gameAborted":true}}],"Next":"CheckOtherGames"},"AbortGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :aborted REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk) AND NOT phase IN (:finished, :aborted)","ExpressionAttributeValues":{":aborted":{"S":"aborted"},":finished":{"S":"finished"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException","DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"CheckOtherGames"},{"ErrorEquals":["States.ALL"],"Next":"EmitGameAborted"}],"Next":"EmitGameAborted"},"EmitGameAborted":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
+              "","Source":"quizhub.game","DetailType":"GameFinished","Detail":{"gameId":"{% $gameId %}"}}]},"TimeoutSeconds":60,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Output":{},"End":true}}}],"Output":{},"Catch":[{"ErrorEquals":["States.ALL"],"Next":"AbortGame","Assign":{"gameAborted":true}}],"Next":"CheckOtherGames"},"AbortGame":{"Type":"Task","Resource":"arn:aws:states:::aws-sdk:dynamodb:updateItem","Arguments":{"TableName":"game","Key":{"pk":{"S":"{% 'GAME#' & $gameId %}"},"sk":{"S":"META"}},"UpdateExpression":"SET phase = :aborted REMOVE phaseToken, startToken","ConditionExpression":"attribute_exists(pk) AND NOT phase IN (:finished, :aborted) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)","ExpressionAttributeValues":{":aborted":{"S":"aborted"},":finished":{"S":"finished"},":execution":{"S":"{% $states.context.Execution.Id %}"}}},"TimeoutSeconds":60,"Output":{},"Retry":[{"ErrorEquals":["DynamoDb.TransactionConflictException"],"IntervalSeconds":1,"MaxAttempts":25,"BackoffRate":1.3,"MaxDelaySeconds":3,"JitterStrategy":"FULL"},{"ErrorEquals":["DynamoDb.ProvisionedThroughputExceededException","DynamoDb.RequestLimitExceededException","DynamoDb.InternalServerErrorException","DynamoDb.SdkClientException"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"ErrorEquals":["DynamoDb.ConditionalCheckFailedException"],"Next":"CheckOtherGames"},{"ErrorEquals":["States.ALL"],"Next":"EmitGameAborted"}],"Next":"EmitGameAborted"},"EmitGameAborted":{"Type":"Task","Resource":"arn:aws:states:::events:putEvents","Arguments":{"Entries":[{"EventBusName":"",
               {
                 "Ref": "MessagingBus52612CDD",
               },
@@ -17399,7 +17494,7 @@ exports[`the integration test stack template snapshot 1`] = `
           "Fn::Join": [
             "",
             [
-              "{"start":"-PT1H","widgets":[{"type":"alarm","width":24,"height":3,"x":0,"y":0,"properties":{"title":"Alarms","alarms":["",
+              "{"start":"-PT1H","widgets":[{"type":"alarm","width":16,"height":6,"x":0,"y":0,"properties":{"title":"Alarms","alarms":["",
               {
                 "Fn::GetAtt": [
                   "RollbackAlarmsGameErrorsDF8AD4F9",
@@ -17441,57 +17536,7 @@ exports[`the integration test stack template snapshot 1`] = `
                   "Arn",
                 ],
               },
-              ""]}},{"type":"metric","width":8,"height":6,"x":0,"y":3,"properties":{"view":"timeSeries","title":"Requests per zone","region":"",
-              {
-                "Ref": "AWS::Region",
-              },
-              "","metrics":[["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1a","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1a","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1b","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1b","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1c","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1c","period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":3,"properties":{"view":"timeSeries","title":"Response time p95 per zone (s)","region":"",
-              {
-                "Ref": "AWS::Region",
-              },
-              "","metrics":[["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1a","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1a","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1b","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1b","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1c","LoadBalancer","",
-              {
-                "Fn::GetAtt": [
-                  "LoadBalancerAlb240B1141",
-                  "LoadBalancerFullName",
-                ],
-              },
-              "",{"label":"eu-central-1c","period":60,"stat":"p95"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":3,"properties":{"view":"timeSeries","title":"HTTP 5xx","region":"",
+              ""]}},{"type":"metric","width":8,"height":6,"x":16,"y":0,"properties":{"view":"timeSeries","title":"HTTP 5xx","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -17516,11 +17561,107 @@ exports[`the integration test stack template snapshot 1`] = `
                   "LoadBalancerFullName",
                 ],
               },
-              "",{"id":"requests","visible":false,"period":60,"stat":"Sum"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","web-integ",{"label":"web","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","game-integ",{"label":"game","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","library-integ",{"label":"library","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","hosts-integ",{"label":"hosts","period":60,"stat":"Sum","yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":9,"properties":{"view":"timeSeries","title":"Running tasks","region":"",
+              "",{"id":"requests","visible":false,"period":60,"stat":"Sum"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","web-integ",{"label":"web","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","game-integ",{"label":"game","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","library-integ",{"label":"library","period":60,"stat":"Sum","yAxis":"right"}],["AWS/ECS","HTTPCode_Target_5XX_Count","TargetDiscoveryName","hosts-integ",{"label":"hosts","period":60,"stat":"Sum","yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":6,"properties":{"view":"timeSeries","title":"Requests per zone","region":"",
               {
                 "Ref": "AWS::Region",
               },
-              "","metrics":[["AWS/ECS","CPUUtilization","ClusterName","",
+              "","metrics":[["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1a","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1a","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1b","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1b","period":60,"stat":"Sum"}],["AWS/ApplicationELB","RequestCount","AvailabilityZone","eu-central-1c","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1c","period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":6,"properties":{"view":"timeSeries","title":"Response time p95 per zone (s)","region":"",
+              {
+                "Ref": "AWS::Region",
+              },
+              "","metrics":[["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1a","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1a","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1b","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1b","period":60,"stat":"p95"}],["AWS/ApplicationELB","TargetResponseTime","AvailabilityZone","eu-central-1c","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "",{"label":"eu-central-1c","period":60,"stat":"p95"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":6,"properties":{"view":"timeSeries","title":"Healthy web targets per zone","region":"",
+              {
+                "Ref": "AWS::Region",
+              },
+              "","stacked":true,"metrics":[["AWS/ApplicationELB","HealthyHostCount","AvailabilityZone","eu-central-1a","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "","TargetGroup","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlbHttpsWebGroupAD244021",
+                  "TargetGroupFullName",
+                ],
+              },
+              "",{"label":"eu-central-1a","period":60,"stat":"Minimum"}],["AWS/ApplicationELB","HealthyHostCount","AvailabilityZone","eu-central-1b","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "","TargetGroup","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlbHttpsWebGroupAD244021",
+                  "TargetGroupFullName",
+                ],
+              },
+              "",{"label":"eu-central-1b","period":60,"stat":"Minimum"}],["AWS/ApplicationELB","HealthyHostCount","AvailabilityZone","eu-central-1c","LoadBalancer","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlb240B1141",
+                  "LoadBalancerFullName",
+                ],
+              },
+              "","TargetGroup","",
+              {
+                "Fn::GetAtt": [
+                  "LoadBalancerAlbHttpsWebGroupAD244021",
+                  "TargetGroupFullName",
+                ],
+              },
+              "",{"label":"eu-central-1c","period":60,"stat":"Minimum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":12,"properties":{"view":"timeSeries","title":"Running tasks","region":"",
+              {
+                "Ref": "AWS::Region",
+              },
+              "","metrics":[["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -17531,7 +17672,7 @@ exports[`the integration test stack template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"web","period":60,"stat":"SampleCount"}],["AWS/ECS","CPUUtilization","ClusterName","",
+              "",{"label":"web","period":60,"stat":"Maximum"}],["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -17542,7 +17683,7 @@ exports[`the integration test stack template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"game","period":60,"stat":"SampleCount"}],["AWS/ECS","CPUUtilization","ClusterName","",
+              "",{"label":"game","period":60,"stat":"Maximum"}],["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -17553,7 +17694,7 @@ exports[`the integration test stack template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"library","period":60,"stat":"SampleCount"}],["AWS/ECS","CPUUtilization","ClusterName","",
+              "",{"label":"library","period":60,"stat":"Maximum"}],["AWS/ECS","LiveTaskCount","ClusterName","",
               {
                 "Ref": "ClusterEB0386A7",
               },
@@ -17564,7 +17705,7 @@ exports[`the integration test stack template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"hosts","period":60,"stat":"SampleCount"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":9,"properties":{"view":"timeSeries","title":"CPU (%)","region":"",
+              "",{"label":"hosts","period":60,"stat":"Maximum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":12,"properties":{"view":"timeSeries","title":"CPU (%)","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -17612,7 +17753,7 @@ exports[`the integration test stack template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":9,"properties":{"view":"timeSeries","title":"Memory (%)","region":"",
+              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":12,"properties":{"view":"timeSeries","title":"Memory (%)","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -17660,15 +17801,15 @@ exports[`the integration test stack template snapshot 1`] = `
                   "Name",
                 ],
               },
-              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":15,"properties":{"view":"timeSeries","title":"Aurora","region":"",
+              "",{"label":"hosts","period":60}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":0,"y":18,"properties":{"view":"timeSeries","title":"Aurora","region":"",
               {
                 "Ref": "AWS::Region",
               },
-              "","metrics":[["AWS/RDS","ServerlessDatabaseCapacity","DBClusterIdentifier","quizhub",{"period":60}],["AWS/RDS","DatabaseConnections","DBClusterIdentifier","quizhub",{"period":60,"yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":15,"properties":{"view":"timeSeries","title":"Game table","region":"",
+              "","metrics":[["AWS/RDS","ServerlessDatabaseCapacity","DBClusterIdentifier","quizhub",{"period":60}],["AWS/RDS","DatabaseConnections","DBClusterIdentifier","quizhub",{"period":60,"yAxis":"right"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":8,"y":18,"properties":{"view":"timeSeries","title":"Game table","region":"",
               {
                 "Ref": "AWS::Region",
               },
-              "","metrics":[["AWS/DynamoDB","ConditionalCheckFailedRequests","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","TransactionConflict","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","ReadThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","WriteThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":15,"properties":{"view":"timeSeries","title":"Workflows and dead letters","region":"",
+              "","metrics":[["AWS/DynamoDB","ConditionalCheckFailedRequests","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","TransactionConflict","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","ReadThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}],["AWS/DynamoDB","WriteThrottleEvents","TableName","game",{"period":60,"stat":"Sum"}]],"yAxis":{}}},{"type":"metric","width":8,"height":6,"x":16,"y":18,"properties":{"view":"timeSeries","title":"Workflows and dead letters","region":"",
               {
                 "Ref": "AWS::Region",
               },
@@ -18356,12 +18497,30 @@ exports[`the integration test stack template snapshot 1`] = `
       },
       "Type": "AWS::AppConfig::ExtensionAssociation",
     },
-    "RuntimeConfigInitialStrategy3B620427": {
+    "RuntimeConfigGradualStrategyEA5EEE8B": {
+      "Properties": {
+        "DeploymentDurationInMinutes": 5,
+        "FinalBakeTimeInMinutes": 5,
+        "GrowthFactor": 20,
+        "GrowthType": "LINEAR",
+        "Name": "quizhub-integ-gradual",
+        "ReplicateTo": "NONE",
+        "Tags": [
+          {
+            "Key": "lifetime",
+            "Value": "session",
+          },
+        ],
+      },
+      "Type": "AWS::AppConfig::DeploymentStrategy",
+    },
+    "RuntimeConfigInstantStrategy7CAB6A20": {
       "Properties": {
         "DeploymentDurationInMinutes": 0,
+        "FinalBakeTimeInMinutes": 0,
         "GrowthFactor": 100,
         "GrowthType": "LINEAR",
-        "Name": "Servicesinteg-RuntimeConfig-InitialStrategy-C90E9642",
+        "Name": "quizhub-integ-instant",
         "ReplicateTo": "NONE",
         "Tags": [
           {
@@ -18399,7 +18558,7 @@ exports[`the integration test stack template snapshot 1`] = `
         "ConfigurationProfileId": {
           "Ref": "RuntimeConfigProfilefeaturesConfigurationProfile10D299F3",
         },
-        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"maintenance_banner":{"name":"maintenance_banner"},"marketplace_enabled":{"name":"marketplace_enabled"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"maintenance_banner":{"enabled":false},"marketplace_enabled":{"enabled":true},"answer_check_v2":{"enabled":false}}}",
+        "Content": "{"version":"1","flags":{"double_points":{"name":"double_points"},"maintenance_banner":{"name":"maintenance_banner"},"answer_check_v2":{"name":"answer_check_v2"}},"values":{"double_points":{"enabled":false},"maintenance_banner":{"enabled":false},"answer_check_v2":{"enabled":false}}}",
         "ContentType": "application/json",
       },
       "Type": "AWS::AppConfig::HostedConfigurationVersion",
@@ -18417,7 +18576,7 @@ exports[`the integration test stack template snapshot 1`] = `
           "Ref": "RuntimeConfigProfilefeaturesD5D31D23",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -18485,7 +18644,7 @@ exports[`the integration test stack template snapshot 1`] = `
           "Ref": "RuntimeConfigProfilegamesettingsA0980614",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -18538,7 +18697,7 @@ exports[`the integration test stack template snapshot 1`] = `
           "Ref": "RuntimeConfigProfileplansECC913F3",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -18576,7 +18735,7 @@ exports[`the integration test stack template snapshot 1`] = `
         "ConfigurationProfileId": {
           "Ref": "RuntimeConfigProfileresilienceConfigurationProfileE0AEF245",
         },
-        "Content": "{"upstream_timeout_ms":2000,"upstream_retries":2,"join_retry_budget_ms":1500}",
+        "Content": "{"upstream_timeout_ms":1800,"upstream_retries":2,"join_retry_budget_ms":1500}",
         "ContentType": "application/json",
       },
       "Type": "AWS::AppConfig::HostedConfigurationVersion",
@@ -18599,7 +18758,7 @@ exports[`the integration test stack template snapshot 1`] = `
         "Type": "AWS.Freeform",
         "Validators": [
           {
-            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":3000},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":5000}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
+            "Content": "{"$schema":"http://json-schema.org/draft-04/schema#","type":"object","properties":{"upstream_timeout_ms":{"type":"integer","minimum":100,"maximum":1800},"upstream_retries":{"type":"integer","minimum":0,"maximum":5},"join_retry_budget_ms":{"type":"integer","minimum":100,"maximum":1800}},"required":["upstream_timeout_ms","upstream_retries","join_retry_budget_ms"],"additionalProperties":false}",
             "Type": "JSON_SCHEMA",
           },
         ],
@@ -18621,7 +18780,7 @@ exports[`the integration test stack template snapshot 1`] = `
           "Ref": "RuntimeConfigProfileresilience8E667857",
         },
         "DeploymentStrategyId": {
-          "Ref": "RuntimeConfigInitialStrategy3B620427",
+          "Ref": "RuntimeConfigInstantStrategy7CAB6A20",
         },
         "EnvironmentId": {
           "Ref": "RuntimeConfigEnvironment598B6A11",
@@ -18634,22 +18793,6 @@ exports[`the integration test stack template snapshot 1`] = `
         ],
       },
       "Type": "AWS::AppConfig::Deployment",
-    },
-    "RuntimeConfigRolloutStrategy20EA7EB8": {
-      "Properties": {
-        "DeploymentDurationInMinutes": 0,
-        "GrowthFactor": 100,
-        "GrowthType": "LINEAR",
-        "Name": "Servicesinteg-RuntimeConfig-RolloutStrategy-7E7B3C38",
-        "ReplicateTo": "NONE",
-        "Tags": [
-          {
-            "Key": "lifetime",
-            "Value": "session",
-          },
-        ],
-      },
-      "Type": "AWS::AppConfig::DeploymentStrategy",
     },
     "SchedulerRoleForTarget71231a35D9FF09": {
       "Properties": {
@@ -19085,7 +19228,7 @@ exports[`the integration test stack template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -19688,7 +19831,7 @@ exports[`the integration test stack template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -20288,7 +20431,7 @@ exports[`the integration test stack template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {
@@ -20996,7 +21139,7 @@ exports[`the integration test stack template snapshot 1`] = `
           },
           {
             "Essential": false,
-            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x",
+            "Image": "public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541",
             "LogConfiguration": {
               "LogDriver": "awslogs",
               "Options": {

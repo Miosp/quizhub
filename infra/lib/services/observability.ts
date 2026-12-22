@@ -16,6 +16,7 @@ const P95_SECONDS = 1;
 const GAME_ERRORS_PER_MINUTE = 5;
 const EVALUATION_PERIODS = 3;
 const ROLLBACK_EVALUATION_PERIODS = 2;
+const GRAPH_SIZE = { width: 8, height: 6 };
 
 const sum = { statistic: cloudwatch.Stats.SUM, period: PERIOD };
 
@@ -66,6 +67,7 @@ const serviceErrors = (settings: EnvironmentSettings, name: ServiceName) =>
 
 export interface ObservabilityProps extends ServiceAlarmsProps {
   readonly availabilityZones: readonly string[];
+  readonly webTargets: elbv2.ApplicationTargetGroup;
   readonly services: Record<ServiceName, ecs.FargateService>;
   readonly deadLetterQueues: readonly sqs.IQueue[];
   readonly stateMachines: Record<string, sfn.StateMachine>;
@@ -125,36 +127,49 @@ export class Observability extends Construct {
       alarm('FailedRestoreTests', 'Failed restore jobs', metric('AWS/Backup', 'NumberOfRestoreJobsFailed', {})),
     ];
 
-    const zoneMetric = (name: string, options?: cloudwatch.MetricOptions) =>
+    const zoneMetric = (name: string, options?: cloudwatch.MetricOptions, dimensions: Record<string, string> = {}) =>
       props.availabilityZones.map((zone) =>
-        metric('AWS/ApplicationELB', name, { LoadBalancer: alb.loadBalancerFullName, AvailabilityZone: zone }, {
+        metric('AWS/ApplicationELB', name, { ...dimensions, LoadBalancer: alb.loadBalancerFullName, AvailabilityZone: zone }, {
           ...(options ?? sum),
           label: zone,
         }),
       );
+    const healthyTargets = zoneMetric(
+      'HealthyHostCount',
+      { statistic: cloudwatch.Stats.MINIMUM },
+      { TargetGroup: props.webTargets.targetGroupFullName },
+    );
     const perService = (create: (name: ServiceName) => cloudwatch.IMetric) => SERVICE_NAMES.map(create);
     const aurora = (name: string) =>
       metric('AWS/RDS', name, { DBClusterIdentifier: AURORA_CLUSTER_ID }, { statistic: cloudwatch.Stats.AVERAGE });
     const gameTable = (name: string) => metric('AWS/DynamoDB', name, { TableName: TABLE.game });
     const graph = (title: string, left: cloudwatch.IMetric[], right?: cloudwatch.IMetric[]) =>
-      new cloudwatch.GraphWidget({ title, left, right, width: 8 });
+      new cloudwatch.GraphWidget({ title, left, right, ...GRAPH_SIZE });
 
     new cloudwatch.Dashboard(this, 'Dashboard', {
       defaultInterval: Duration.hours(1),
       widgets: [
-        [new cloudwatch.AlarmStatusWidget({ title: 'Alarms', alarms, width: 24 })],
         [
-          graph('Requests per zone', zoneMetric('RequestCount')),
-          graph('Response time p95 per zone (s)', zoneMetric('TargetResponseTime', { statistic: cloudwatch.Stats.p(95) })),
+          new cloudwatch.AlarmStatusWidget({ title: 'Alarms', alarms, width: 16, height: GRAPH_SIZE.height }),
           graph('HTTP 5xx', [errorRate], perService((name) => serviceErrors(settings, name))),
         ],
         [
-          // Every task reports its CPU utilization once per minute.
+          graph('Requests per zone', zoneMetric('RequestCount')),
+          graph('Response time p95 per zone (s)', zoneMetric('TargetResponseTime', { statistic: cloudwatch.Stats.p(95) })),
+          // Stacked, because equal lines would cover each other.
+          new cloudwatch.GraphWidget({
+            title: 'Healthy web targets per zone',
+            left: healthyTargets,
+            stacked: true,
+            ...GRAPH_SIZE,
+          }),
+        ],
+        [
           graph(
             'Running tasks',
             perService((name) =>
-              props.services[name].metricCpuUtilization({
-                statistic: cloudwatch.Stats.SAMPLE_COUNT,
+              props.services[name].metric('LiveTaskCount', {
+                statistic: cloudwatch.Stats.MAXIMUM,
                 period: PERIOD,
                 label: name,
               }),

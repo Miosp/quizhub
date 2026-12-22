@@ -25,6 +25,10 @@ const NOW = '$string($millis())';
 const inMillis = (duration: string) => `$string($millis() + ${duration})`;
 const inSeconds = (millis: string) => jsonata(`$max([1, $ceil(${millis} / 1000)])`);
 
+/** The second alternative makes a retry of a claim that went through succeed. */
+const CLAIMABLE = '(attribute_not_exists(loopExecution) OR loopExecution = :execution)';
+const EXECUTION = { S: jsonata('$states.context.Execution.Id') };
+
 const timeoutOrSkip = (next: string) => [{ ErrorEquals: ['States.Timeout'], Next: next }];
 
 /** Runs one game: prepares capacity, waits for the host, plays the questions, restores capacity. */
@@ -216,12 +220,13 @@ export const gameLoopDefinition = (props: GameLoopProps) => {
       Claim: {
         ...gameItemUpdate(gameTableName, {
           UpdateExpression: 'SET loopExecution = :execution',
-          // The second alternative makes a retry of a claim that went through succeed.
-          ConditionExpression:
-            'attribute_exists(pk) AND (attribute_not_exists(loopExecution) OR loopExecution = :execution)',
-          ExpressionAttributeValues: { ':execution': { S: jsonata('$states.context.Execution.Id') } },
+          ConditionExpression: `attribute_exists(pk) AND ${CLAIMABLE}`,
+          ExpressionAttributeValues: { ':execution': EXECUTION },
         }),
-        Catch: [{ ErrorEquals: [CONDITION_FAILED], Next: 'DuplicateEvent' }],
+        Catch: [
+          { ErrorEquals: [CONDITION_FAILED], Next: 'DuplicateEvent' },
+          catchAll('AbortGame', { gameAborted: true }),
+        ],
         Next: 'Play',
       },
       DuplicateEvent: { Type: 'Succeed' },
@@ -235,8 +240,13 @@ export const gameLoopDefinition = (props: GameLoopProps) => {
       AbortGame: {
         ...gameItemUpdate(gameTableName, {
           UpdateExpression: 'SET phase = :aborted REMOVE phaseToken, startToken',
-          ConditionExpression: 'attribute_exists(pk) AND NOT phase IN (:finished, :aborted)',
-          ExpressionAttributeValues: { ':aborted': { S: 'aborted' }, ':finished': { S: 'finished' } },
+          // Without a claim of its own, this execution must not end a game that another one runs.
+          ConditionExpression: `attribute_exists(pk) AND NOT phase IN (:finished, :aborted) AND ${CLAIMABLE}`,
+          ExpressionAttributeValues: {
+            ':aborted': { S: 'aborted' },
+            ':finished': { S: 'finished' },
+            ':execution': EXECUTION,
+          },
         }),
         Catch: [
           { ErrorEquals: [CONDITION_FAILED], Next: 'CheckOtherGames' },

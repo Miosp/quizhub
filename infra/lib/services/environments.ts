@@ -15,8 +15,6 @@ export interface EnvironmentSettings {
   readonly edge: boolean;
   /** 20-second CPU metrics, which are charged like custom metrics. */
   readonly highResolutionMetrics: boolean;
-  /** Configuration changes roll out gradually instead of at once. */
-  readonly gradualRollout: boolean;
 }
 
 export const ENVIRONMENTS: Record<EnvironmentName, EnvironmentSettings> = {
@@ -29,7 +27,6 @@ export const ENVIRONMENTS: Record<EnvironmentName, EnvironmentSettings> = {
     spot: true,
     edge: true,
     highResolutionMetrics: false,
-    gradualRollout: false,
   },
   demo: {
     name: 'demo',
@@ -40,7 +37,6 @@ export const ENVIRONMENTS: Record<EnvironmentName, EnvironmentSettings> = {
     spot: false,
     edge: true,
     highResolutionMetrics: true,
-    gradualRollout: true,
   },
   /** Reduced stack of the integration tests. */
   integ: {
@@ -52,7 +48,6 @@ export const ENVIRONMENTS: Record<EnvironmentName, EnvironmentSettings> = {
     spot: true,
     edge: false,
     highResolutionMetrics: false,
-    gradualRollout: false,
   },
 };
 

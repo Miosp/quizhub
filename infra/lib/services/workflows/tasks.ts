@@ -7,11 +7,18 @@ const RETRY_BACKOFF = { IntervalSeconds: 1, MaxAttempts: 5, BackoffRate: 2, MaxD
 const API_TIMEOUT_SECONDS = 60;
 const LAMBDA_TIMEOUT_SECONDS = 60;
 
-/** Joins of players conflict with updates of the same game item. */
 const RETRY_DYNAMODB = [
+  // Every join of a player writes the same game item, for as long as players keep joining.
+  {
+    ErrorEquals: ['DynamoDb.TransactionConflictException'],
+    IntervalSeconds: 1,
+    MaxAttempts: 25,
+    BackoffRate: 1.3,
+    MaxDelaySeconds: 3,
+    JitterStrategy: 'FULL',
+  },
   {
     ErrorEquals: [
-      'DynamoDb.TransactionConflictException',
       'DynamoDb.ProvisionedThroughputExceededException',
       'DynamoDb.RequestLimitExceededException',
       'DynamoDb.InternalServerErrorException',

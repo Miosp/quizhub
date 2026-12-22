@@ -13,7 +13,7 @@ const TASK_CPU = 512;
 const TASK_MEMORY_MIB = 1024;
 const APP_CPU = 192;
 const APP_MEMORY_MIB = 640;
-const AGENT_IMAGE = 'public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.x';
+const AGENT_IMAGE = 'public.ecr.aws/aws-appconfig/aws-appconfig-agent:2.0.266541';
 const AGENT_MEMORY_MIB = 64;
 const STOP_TIMEOUT = Duration.seconds(45);
 const HEALTH_CHECK = {
@@ -22,7 +22,8 @@ const HEALTH_CHECK = {
   retries: 3,
   startPeriod: Duration.seconds(10),
 };
-const REQUEST_TIMEOUT = Duration.seconds(2);
+/** Limit of the proxy in front of every service that others call. */
+export const REQUEST_TIMEOUT = Duration.seconds(2);
 const HIGH_RESOLUTION_SECONDS = 20;
 const HIGH_RESOLUTION_CPU = 'ECSServiceAverageCPUUtilizationHighResolution';
 const PREDEFINED_METRIC_PROPERTY =

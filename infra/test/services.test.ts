@@ -408,9 +408,9 @@ describe.each(MODES)('%s', (env) => {
       expect(app.HealthCheck.Command.join(' ')).toContain('http://127.0.0.1:8080/health');
     });
 
-    test('every service has the AppConfig agent', () => {
+    test('every service has one fixed version of the AppConfig agent', () => {
       const withAgent = SERVICE_NAMES.filter((name) =>
-        containersOf(template, `quizhub-${env}-${name}`).some(({ Image }) => /aws-appconfig-agent:2\.x$/.test(Image)),
+        containersOf(template, `quizhub-${env}-${name}`).some(({ Image }) => /aws-appconfig-agent:\d+\.\d+\.\d+$/.test(Image)),
       );
       expect([...withAgent].sort()).toEqual([...SERVICE_NAMES].sort());
     });
@@ -577,15 +577,21 @@ describe.each(MODES)('%s', (env) => {
       });
     });
 
-    test('rollout strategy of running environments', () => {
-      const [strategy] = resources(template, 'AWS::AppConfig::DeploymentStrategy').filter(({ id }) =>
-        id.startsWith('RuntimeConfigRolloutStrategy'),
-      );
-      expect(strategy.Properties).toMatchObject(
-        env === 'demo'
-          ? { GrowthFactor: 20, DeploymentDurationInMinutes: 5, FinalBakeTimeInMinutes: 5, GrowthType: 'LINEAR' }
-          : { GrowthFactor: 100, DeploymentDurationInMinutes: 0 },
-      );
+    test('changes go out at once or gradually, as the admin chooses by name', () => {
+      const strategies = resources(template, 'AWS::AppConfig::DeploymentStrategy').map(({ Properties }) => Properties);
+      expect(strategies).toHaveLength(2);
+      const named = (name: string) => strategies.find(({ Name }) => Name === `quizhub-${env}-${name}`);
+      expect(named('instant')).toMatchObject({
+        GrowthFactor: 100,
+        DeploymentDurationInMinutes: 0,
+        FinalBakeTimeInMinutes: 0,
+      });
+      expect(named('gradual')).toMatchObject({
+        GrowthFactor: 20,
+        DeploymentDurationInMinutes: 5,
+        FinalBakeTimeInMinutes: 5,
+        GrowthType: 'LINEAR',
+      });
     });
   });
 
@@ -612,6 +618,19 @@ describe.each(MODES)('%s', (env) => {
       for (const { Properties } of resources(template, 'AWS::CloudWatch::Alarm')) {
         expect(Properties.TreatMissingData).toBe('notBreaching');
       }
+    });
+
+    test('tasks are counted by a metric that does not depend on how often tasks report', () => {
+      const [{ Properties }] = resources(template, 'AWS::CloudWatch::Dashboard');
+      const body = JSON.stringify(Properties.DashboardBody);
+      expect(body).toContain('LiveTaskCount');
+      expect(body).not.toContain('SampleCount');
+    });
+
+    test('the dashboard shows the healthy web targets of every zone', () => {
+      const [{ Properties }] = resources(template, 'AWS::CloudWatch::Dashboard');
+      const targets = JSON.stringify(Properties.DashboardBody).match(/HealthyHostCount/g);
+      expect(targets).toHaveLength(CONFIG.availabilityZones.length);
     });
 
     test('logs are kept for 7 days and deleted with the stack', () => {
