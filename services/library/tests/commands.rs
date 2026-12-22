@@ -71,13 +71,16 @@ impl App {
     }
 
     async fn submit(&self, title: &str) -> Uuid {
+        self.submit_as("author", title).await
+    }
+
+    async fn submit_as(&self, host_id: &str, title: &str) -> Uuid {
         let id = Uuid::new_v4();
         let image_key = Some("resized/a.jpg".to_owned());
         let question =
             Question { text: "?".into(), image_key, options: vec!["a".into(), "b".into()], correct_option: 1 };
         let questions = [question.clone(), question];
-        let submission =
-            Submission { id, host_id: "author", author_name: "Ala", title, description: "d", questions: &questions };
+        let submission = Submission { id, host_id, author_name: "Ala", title, description: "d", questions: &questions };
         self.templates.submit(&submission).await.unwrap();
         id
     }
@@ -220,7 +223,7 @@ async fn commands_reply_and_can_be_repeated() {
     assert_eq!(app.reply("ReturnToQueue", original).await, answer(json!({ "changed": false })));
     assert_eq!(app.status(original).await, "published");
 
-    let copy = app.submit("Cloud").await;
+    let copy = app.submit_as("other", "Cloud").await;
     assert_eq!(app.reply("DuplicateCheck", copy).await, answer(json!({ "duplicateOf": original })));
     assert_eq!(app.reply("DuplicateCheck", original).await, answer(json!({ "duplicateOf": null })));
     assert_eq!(app.reply("Reject", copy).await, answer(json!({ "status": "rejected" })));

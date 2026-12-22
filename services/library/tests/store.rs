@@ -4,7 +4,7 @@ use common::quiz::Question;
 use futures::future::join_all;
 use library::quizzes::{AddOutcome, Quizzes};
 use library::results::{NewResult, QuestionResult, Results};
-use library::templates::{Queued, ReviewTask, Submission, Templates};
+use library::templates::{Decision, Queued, ReviewTask, Submission, Templates};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -17,10 +17,13 @@ fn questions() -> Vec<Question> {
 }
 
 async fn submit(templates: &Templates, title: &str) -> Uuid {
+    submit_as(templates, "author", title).await
+}
+
+async fn submit_as(templates: &Templates, host_id: &str, title: &str) -> Uuid {
     let id = Uuid::new_v4();
     let questions = questions();
-    let submission =
-        Submission { id, host_id: "author", author_name: "Ala", title, description: "d", questions: &questions };
+    let submission = Submission { id, host_id, author_name: "Ala", title, description: "d", questions: &questions };
     assert!(templates.submit(&submission).await.unwrap());
     id
 }
@@ -114,13 +117,39 @@ async fn attempts_are_numbered_and_started_submissions_are_not_swept() {
 }
 
 #[tokio::test]
-async fn near_identical_titles_are_duplicates() {
-    let templates = Templates::new(database().await);
+async fn near_identical_titles_of_other_authors_are_duplicates() {
+    let pool = database().await;
+    let templates = Templates::new(pool.clone());
     let original = publish(&templates, "Introduction to cloud computing").await;
-    let copy = submit(&templates, "Introduction to cloud computing!").await;
-    let different = submit(&templates, "Polish rivers").await;
+    let copy = submit_as(&templates, "other", "Introduction to cloud computing!").await;
+    let different = submit_as(&templates, "other", "Polish rivers").await;
+    let new_version = submit(&templates, "Introduction to cloud computing").await;
     assert_eq!(templates.duplicate_of(copy).await.unwrap(), Some(original));
     assert_eq!(templates.duplicate_of(different).await.unwrap(), None);
+    assert_eq!(templates.duplicate_of(new_version).await.unwrap(), None, "authors may publish a new version");
+    sqlx::query("UPDATE templates SET host_id = NULL WHERE id = $1").bind(original).execute(&pool).await.unwrap();
+    assert_eq!(templates.duplicate_of(copy).await.unwrap(), Some(original), "seeded templates have no host");
+}
+
+#[tokio::test]
+async fn a_decided_submission_leaves_the_review_queue_unless_nobody_carries_the_decision_out() {
+    let pool = database().await;
+    let templates = Templates::new(pool.clone());
+    let (decided, waiting) = (submit(&templates, "A").await, submit(&templates, "B").await);
+    for id in [decided, waiting] {
+        assert_eq!(templates.queue_for_review(id, None).await.unwrap(), Queued::Waiting);
+    }
+    let queue = async || -> Vec<Uuid> {
+        templates.review_queue().await.unwrap().into_iter().map(|template| template.id).collect()
+    };
+    assert_eq!(queue().await, [decided, waiting]);
+    assert!(templates.decide(decided, &Decision::Approve).await.unwrap().is_some());
+    assert_eq!(queue().await, [waiting]);
+    sqlx::query("UPDATE templates SET decided_at = now() - interval '1 hour' WHERE decision IS NOT NULL")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(queue().await, [decided, waiting]);
 }
 
 #[tokio::test]

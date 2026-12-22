@@ -9,7 +9,7 @@ use sqlx::types::Json;
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
-/// Titles at least this similar to a published template count as duplicates.
+/// Titles at least this similar to a published template of another author count as duplicates.
 const DUPLICATE_SIMILARITY: f32 = 0.8;
 const PAGE_SIZE: i64 = 50;
 /// Leaves time for a workflow start that is still in flight.
@@ -178,11 +178,17 @@ impl Templates {
             .await
     }
 
+    /// Submissions that an admin can decide on now, by the same rule as `decide`.
     pub async fn review_queue(&self) -> sqlx::Result<Vec<Template>> {
-        sqlx::query_as("SELECT * FROM templates WHERE status = 'in_review' ORDER BY submitted_at LIMIT $1")
-            .bind(PAGE_SIZE)
-            .fetch_all(&self.0)
-            .await
+        sqlx::query_as(
+            "SELECT * FROM templates
+             WHERE status = 'in_review' AND (decision IS NULL OR decided_at < now() - make_interval(mins => $1))
+             ORDER BY submitted_at LIMIT $2",
+        )
+        .bind(DECISION_MINUTES)
+        .bind(PAGE_SIZE)
+        .fetch_all(&self.0)
+        .await
     }
 
     /// Stores a submission. Repeating it changes nothing; returns false if it was stored with other content.
@@ -222,11 +228,12 @@ impl Templates {
         Ok(query.bind(id).bind(host_id).bind(stars).execute(&self.0).await?.rows_affected() == 1)
     }
 
-    /// Published template whose title is nearly the same as that of a submission.
+    /// Published template of another author whose title is nearly the same as that of a submission. Authors may
+    /// publish a new version of their own.
     pub async fn duplicate_of(&self, id: Uuid) -> sqlx::Result<Option<Uuid>> {
         sqlx::query_scalar(
             "SELECT other.id FROM templates mine
-             JOIN templates other ON other.status = 'published' AND other.id <> mine.id
+             JOIN templates other ON other.status = 'published' AND other.host_id IS DISTINCT FROM mine.host_id
              WHERE mine.id = $1 AND similarity(mine.title, other.title) >= $2
              ORDER BY similarity(mine.title, other.title) DESC LIMIT 1",
         )

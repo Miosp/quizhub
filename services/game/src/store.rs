@@ -171,8 +171,8 @@ impl Store {
     }
 
     /// Adds a player. One transaction keeps `playerCount <= maxPlayers` under any concurrency.
-    /// Conflicts are retried within `retry_budget`, which must stay below the upstream timeout,
-    /// so that the caller gets `Busy` instead of timing out.
+    /// Conflicts are retried within `retry_budget`, which must stay below the time limit of the proxy
+    /// in front of this service, so that the caller gets `Busy` instead of a timeout.
     pub async fn join(&self, game_id: &str, player: &Player, retry_budget: Duration) -> anyhow::Result<JoinOutcome> {
         let mut backoff = Backoff::new(retry_budget);
         loop {

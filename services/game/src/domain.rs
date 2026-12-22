@@ -3,10 +3,13 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use common::error::ApiError;
+use common::moderation::banned_words;
 pub use common::quiz::Question;
 use serde::{Deserialize, Serialize};
 
 pub const MAX_NICKNAME_LENGTH: usize = 20;
+/// Zero-width characters that join letters or parts of an emoji; at the edge of a nickname they join nothing.
+const JOINERS: [char; 2] = ['\u{200C}', '\u{200D}'];
 const BASE_POINTS: u64 = 500;
 const SPEED_POINTS: u64 = 500;
 
@@ -99,12 +102,56 @@ pub struct Answer {
 }
 
 pub fn clean_nickname(raw: &str) -> Result<String, ApiError> {
-    let nickname = raw.trim();
+    let nickname = raw.trim_matches(|character: char| character.is_whitespace() || JOINERS.contains(&character));
     let length = nickname.chars().count();
-    if length == 0 || length > MAX_NICKNAME_LENGTH || nickname.chars().any(char::is_control) {
+    if length == 0 || length > MAX_NICKNAME_LENGTH {
         return Err(ApiError::bad_request(format!("nickname must have 1 to {MAX_NICKNAME_LENGTH} characters")));
     }
+    let shows_nothing = nickname.chars().all(|character| character.is_whitespace() || is_modifier(character));
+    if shows_nothing || nickname.contains(is_invisible) {
+        return Err(ApiError::bad_request("nickname must not contain invisible characters"));
+    }
+    let as_read: String = nickname.chars().filter(|character| !is_modifier(*character)).collect();
+    if banned_words(&as_read).next().is_some() {
+        return Err(ApiError::bad_request("this nickname is not allowed, choose another one"));
+    }
     Ok(nickname.to_owned())
+}
+
+/// Characters that show nothing on their own but belong to emoji and to some scripts.
+fn is_modifier(character: char) -> bool {
+    JOINERS.contains(&character)
+        || matches!(
+            character,
+            '\u{34F}'
+                | '\u{17B4}'..='\u{17B5}'
+                | '\u{180B}'..='\u{180F}'
+                | '\u{FE00}'..='\u{FE0F}'
+                | '\u{1D173}'..='\u{1D17A}'
+                | '\u{E0000}'..='\u{E0FFF}'
+        )
+}
+
+/// Characters that show nothing, or that reverse the text around them.
+fn is_invisible(character: char) -> bool {
+    character.is_control()
+        || matches!(
+            character,
+            '\u{AD}'
+                | '\u{61C}'
+                | '\u{115F}'
+                | '\u{1160}'
+                | '\u{180E}'
+                | '\u{200B}'
+                | '\u{200E}'
+                | '\u{200F}'
+                | '\u{202A}'..='\u{202E}'
+                | '\u{2060}'..='\u{2069}'
+                | '\u{2800}'
+                | '\u{3164}'
+                | '\u{FEFF}'
+                | '\u{FFA0}'
+        )
 }
 
 #[cfg(test)]
@@ -172,5 +219,33 @@ mod tests {
         assert!(clean_nickname("   ").is_err());
         assert!(clean_nickname(&"x".repeat(MAX_NICKNAME_LENGTH + 1)).is_err());
         assert!(clean_nickname("a\nb").is_err());
+    }
+
+    #[test]
+    fn nicknames_must_be_visible_and_read_as_typed() {
+        for nickname in [
+            "\u{3164}",
+            "\u{2800}\u{2800}",
+            "\u{200B}",
+            "\u{200D}",
+            "\u{202E}alA",
+            "A\u{2067}la",
+            "\u{FE0F}",
+            "\u{FE0F} \u{FE0F}",
+        ] {
+            assert!(clean_nickname(nickname).is_err(), "{nickname:?}");
+        }
+        for nickname in ["Żółć", "O'Neil-7", "👩\u{200D}💻", "❤\u{FE0F}", "李雷", "a b"] {
+            assert_eq!(clean_nickname(nickname).unwrap(), nickname);
+        }
+    }
+
+    #[test]
+    fn rude_nicknames_are_refused_with_a_reason() {
+        for nickname in ["Kurwa", "fuck_you", "SHIT123", "Kur\u{200C}wa", "Kur\u{34F}wa"] {
+            let message = clean_nickname(nickname).unwrap_err().to_string();
+            assert_eq!(message, "this nickname is not allowed, choose another one", "{nickname}");
+        }
+        assert!(clean_nickname("Scunthorpe").is_ok());
     }
 }

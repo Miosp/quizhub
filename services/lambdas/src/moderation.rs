@@ -3,18 +3,12 @@
 use anyhow::{Context, ensure};
 use aws_sdk_rekognition::types::{Image, S3Object};
 use aws_sdk_s3::operation::head_object::HeadObjectError;
+use common::moderation::banned_words;
 use common::quiz::is_image_key;
 use futures::{StreamExt, TryStreamExt, stream};
 use serde::{Deserialize, Serialize};
 
 use crate::NotReady;
-
-/// English words that are rejected as whole words.
-const BANNED_WORDS: [&str; 10] =
-    ["asshole", "bitch", "bullshit", "cunt", "fuck", "fucked", "fucker", "fucking", "motherfucker", "shit"];
-/// Beginnings of Polish words, since these are inflected.
-const BANNED_STEMS: [&str; 10] =
-    ["chuj", "huj", "jeban", "jebać", "kurew", "kurw", "pierdol", "pizd", "skurwy", "wypierdal"];
 
 const MIN_CONFIDENCE: f32 = 80.0;
 const CHECK_CONCURRENCY: usize = 5;
@@ -43,15 +37,10 @@ impl From<Vec<String>> for Verdict {
 }
 
 pub fn check_texts(texts: &[String]) -> Verdict {
-    let words = texts.iter().flat_map(|text| text.split(|character: char| !character.is_alphanumeric()));
-    let mut banned: Vec<String> = words.map(str::to_lowercase).filter(|word| is_banned(word)).collect();
+    let mut banned: Vec<String> = texts.iter().flat_map(|text| banned_words(text)).collect();
     banned.sort();
     banned.dedup();
     banned.into_iter().map(|word| format!("banned word: {word}")).collect::<Vec<_>>().into()
-}
-
-fn is_banned(word: &str) -> bool {
-    BANNED_WORDS.contains(&word) || BANNED_STEMS.iter().any(|stem| word.starts_with(stem))
 }
 
 pub async fn check_images(

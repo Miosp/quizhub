@@ -18,5 +18,142 @@
       {"text": "Which river flows through Wrocław?", "options": ["Vistula", "Oder", "Warta", "Bug"], "correctOption": 1},
       {"text": "Which is the largest ocean?", "options": ["Atlantic", "Indian", "Arctic", "Pacific"], "correctOption": 3}
     ]
+  },
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000003",
+    "title": "Building on AWS",
+    "description": "Services and ideas behind an application that survives the loss of a zone.",
+    "questions": [
+      {"text": "Which service runs containers without servers to manage?", "options": ["Amazon S3", "Amazon Route 53", "AWS Fargate", "AWS IAM"], "correctOption": 2},
+      {"text": "Which service is a managed message queue?", "options": ["Amazon Athena", "Amazon SQS", "AWS Shield", "Amazon ECR"], "correctOption": 1},
+      {"text": "What kind of database is Amazon DynamoDB?", "options": ["Relational", "Graph", "Time series", "Key-value and document"], "correctOption": 3},
+      {"text": "How many nines of durability is Amazon S3 Standard designed for?", "options": ["11", "9", "5", "3"], "correctOption": 0},
+      {"text": "What does a canary deployment do?", "options": ["Updates everything at night", "Stops the old version before the new one starts", "Sends a small share of the traffic to the new version first", "Copies the database to another region"], "correctOption": 2},
+      {"text": "Which service creates resources from a template?", "options": ["Amazon CloudWatch", "AWS CloudFormation", "AWS CloudTrail", "Amazon CloudFront"], "correctOption": 1},
+      {"text": "Which service answers DNS queries for your domain?", "options": ["Amazon Route 53", "Amazon RDS", "AWS Step Functions", "Amazon Kinesis"], "correctOption": 0}
+    ]
+  },
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000004",
+    "title": "Git and the terminal",
+    "description": "Commands that every developer types sooner or later.",
+    "questions": [
+      {"text": "Which command prints the path of the current directory?", "options": ["ls", "cd", "pwd", "whoami"], "correctOption": 2},
+      {"text": "What does git fetch do?", "options": ["Downloads new commits without changing your files", "Merges two branches", "Uploads your commits", "Deletes a branch"], "correctOption": 0},
+      {"text": "What does chmod +x script.sh do?", "options": ["Deletes the file", "Hides the file", "Compresses the file", "Makes the file executable"], "correctOption": 3},
+      {"text": "Which symbol passes the output of one command to the next one?", "options": [">", "|", "&", ";"], "correctOption": 1},
+      {"text": "Which file lists what Git should leave untracked?", "options": [".gitkeep", ".gitattributes", ".gitignore", ".gitmodules"], "correctOption": 2},
+      {"text": "Which exit code means success?", "options": ["0", "1", "127", "255"], "correctOption": 0},
+      {"text": "What does git blame show?", "options": ["Tests that fail", "The last commit that changed each line of a file", "Files with conflicts", "Open pull requests"], "correctOption": 1}
+    ]
+  },
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000005",
+    "title": "Everyday science",
+    "description": "Physics, chemistry and biology without formulas.",
+    "questions": [
+      {"text": "Why does ice float on water?", "options": ["It is less dense than water", "It is warmer than water", "It contains salt", "It is heavier than water"], "correctOption": 0},
+      {"text": "Which vitamin does human skin make in sunlight?", "options": ["Vitamin A", "Vitamin B12", "Vitamin C", "Vitamin D"], "correctOption": 3},
+      {"text": "How fast is light in a vacuum, roughly?", "options": ["300 km/s", "3,000 km/s", "300,000 km/s", "3,000,000 km/s"], "correctOption": 2},
+      {"text": "Which force keeps the planets in orbit around the Sun?", "options": ["Magnetism", "Gravity", "Friction", "Air resistance"], "correctOption": 1},
+      {"text": "What is the pH of pure water at 25 °C?", "options": ["0", "5", "7", "14"], "correctOption": 2},
+      {"text": "Which gas makes up most of the air?", "options": ["Nitrogen", "Oxygen", "Argon", "Carbon dioxide"], "correctOption": 0},
+      {"text": "Where is most of the DNA of a human cell?", "options": ["In the membrane", "In the ribosomes", "In the mitochondria", "In the nucleus"], "correctOption": 3},
+      {"text": "In which unit is electrical resistance measured?", "options": ["Volt", "Ohm", "Ampere", "Watt"], "correctOption": 1}
+    ]
+  },
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000006",
+    "title": "Polish history",
+    "description": "From the first king to the European Union.",
+    "questions": [
+      {"text": "Which year is traditionally given for the baptism of Poland?", "options": ["966", "1025", "1410", "1569"], "correctOption": 0},
+      {"text": "Who was crowned the first king of Poland in 1025?", "options": ["Mieszko I", "Casimir the Great", "Bolesław the Brave", "Władysław Jagiełło"], "correctOption": 2},
+      {"text": "In which battle of 1410 did Poland and Lithuania defeat the Teutonic Order?", "options": ["Vienna", "Legnica", "Varna", "Grunwald"], "correctOption": 3},
+      {"text": "On which day was the constitution of 1791 adopted?", "options": ["11 November", "3 May", "1 September", "15 August"], "correctOption": 1},
+      {"text": "In which year did Poland regain independence after 123 years of partitions?", "options": ["1905", "1914", "1918", "1945"], "correctOption": 2},
+      {"text": "Which king moved the royal court from Kraków to Warsaw?", "options": ["Sigismund III Vasa", "John III Sobieski", "Stephen Báthory", "Stanisław August Poniatowski"], "correctOption": 0},
+      {"text": "In which city was the trade union Solidarity founded in 1980?", "options": ["Poznań", "Gdańsk", "Łódź", "Katowice"], "correctOption": 1},
+      {"text": "In which year did Poland join the European Union?", "options": ["1989", "1999", "2007", "2004"], "correctOption": 3}
+    ]
+  },
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000007",
+    "title": "Space quiz",
+    "description": "Planets, telescopes and the first people up there.",
+    "questions": [
+      {"text": "Which planet is closest to the Sun?", "options": ["Venus", "Mercury", "Mars", "Earth"], "correctOption": 1},
+      {"text": "Who was the first human in space?", "options": ["Neil Armstrong", "Alan Shepard", "Valentina Tereshkova", "Yuri Gagarin"], "correctOption": 3},
+      {"text": "In which year did people first walk on the Moon?", "options": ["1961", "1965", "1969", "1972"], "correctOption": 2},
+      {"text": "About how long does sunlight take to reach Earth?", "options": ["8 minutes", "8 seconds", "8 hours", "8 days"], "correctOption": 0},
+      {"text": "Which of these planets has the shortest day?", "options": ["Mercury", "Earth", "Jupiter", "Neptune"], "correctOption": 2},
+      {"text": "Who published \"On the Revolutions of the Heavenly Spheres\" in 1543?", "options": ["Nicolaus Copernicus", "Galileo Galilei", "Johannes Kepler", "Tycho Brahe"], "correctOption": 0},
+      {"text": "What is the name of our galaxy?", "options": ["Andromeda", "Triangulum", "Sombrero", "Milky Way"], "correctOption": 3},
+      {"text": "Which space telescope was launched on 25 December 2021?", "options": ["Hubble", "James Webb", "Kepler", "Euclid"], "correctOption": 1}
+    ]
+  },
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000008",
+    "title": "History of computing",
+    "description": "People and machines that got us here.",
+    "questions": [
+      {"text": "Who published an algorithm for Babbage's Analytical Engine in 1843?", "options": ["Ada Lovelace", "Grace Hopper", "Mary Somerville", "Hedy Lamarr"], "correctOption": 0},
+      {"text": "The workings of which cipher machine did Marian Rejewski reconstruct in 1932?", "options": ["Lorenz", "Purple", "Enigma", "Typex"], "correctOption": 2},
+      {"text": "In which year did Tim Berners-Lee propose the World Wide Web at CERN?", "options": ["1969", "1979", "1995", "1989"], "correctOption": 3},
+      {"text": "What did engineers find in a relay of the Harvard Mark II in 1947?", "options": ["A coin", "A moth", "A spider", "A hairpin"], "correctOption": 1},
+      {"text": "Which network carried its first message in 1969 and grew into the Internet?", "options": ["ARPANET", "Usenet", "Minitel", "Ethernet"], "correctOption": 0},
+      {"text": "Who started the Linux kernel?", "options": ["Richard Stallman", "Ken Thompson", "Linus Torvalds", "Andrew Tanenbaum"], "correctOption": 2},
+      {"text": "Which language did Dennis Ritchie create at Bell Labs in the early 1970s?", "options": ["Pascal", "C", "Fortran", "Java"], "correctOption": 1},
+      {"text": "Which computer beat world chess champion Garry Kasparov in a match in 1997?", "options": ["Watson", "AlphaGo", "Deep Thought", "Deep Blue"], "correctOption": 3}
+    ]
+  },
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000009",
+    "title": "General knowledge marathon",
+    "description": "25 questions about everything, for a long game.",
+    "questions": [
+      {"text": "How many sides does a hexagon have?", "options": ["5", "6", "7", "8"], "correctOption": 1},
+      {"text": "Which gas do plants take in for photosynthesis?", "options": ["Oxygen", "Nitrogen", "Hydrogen", "Carbon dioxide"], "correctOption": 3},
+      {"text": "What is the capital of Australia?", "options": ["Canberra", "Sydney", "Melbourne", "Perth"], "correctOption": 0},
+      {"text": "Who painted the Mona Lisa?", "options": ["Michelangelo", "Raphael", "Leonardo da Vinci", "Caravaggio"], "correctOption": 2},
+      {"text": "Which is the largest planet in the Solar System?", "options": ["Saturn", "Neptune", "Jupiter", "Uranus"], "correctOption": 2},
+      {"text": "What is the chemical symbol for gold?", "options": ["Au", "Ag", "Gd", "Go"], "correctOption": 0},
+      {"text": "How many strings does a violin have?", "options": ["3", "4", "5", "6"], "correctOption": 1},
+      {"text": "Which is the longest bone in the human body?", "options": ["Shin bone", "Collarbone", "Upper arm bone", "Thigh bone"], "correctOption": 3},
+      {"text": "In which country is Machu Picchu?", "options": ["Mexico", "Peru", "Chile", "Bolivia"], "correctOption": 1},
+      {"text": "Which language has the most native speakers?", "options": ["English", "Spanish", "Hindi", "Mandarin Chinese"], "correctOption": 3},
+      {"text": "Who wrote \"Pan Tadeusz\"?", "options": ["Adam Mickiewicz", "Juliusz Słowacki", "Henryk Sienkiewicz", "Bolesław Prus"], "correctOption": 0},
+      {"text": "What is the smallest prime number?", "options": ["0", "1", "2", "3"], "correctOption": 2},
+      {"text": "How many players of one football team are on the pitch at kick-off?", "options": ["9", "10", "11", "12"], "correctOption": 2},
+      {"text": "At what temperature does water boil at sea level?", "options": ["80 °C", "90 °C", "95 °C", "100 °C"], "correctOption": 3},
+      {"text": "Which of these metals is liquid at room temperature?", "options": ["Lead", "Mercury", "Tin", "Zinc"], "correctOption": 1},
+      {"text": "In which two sciences did Maria Skłodowska-Curie win Nobel Prizes?", "options": ["Physics and chemistry", "Physics and medicine", "Chemistry and medicine", "Chemistry and mathematics"], "correctOption": 0},
+      {"text": "Which is the longest river in Poland?", "options": ["Oder", "Vistula", "Warta", "Bug"], "correctOption": 1},
+      {"text": "Which country was the Statue of Liberty a gift from?", "options": ["United Kingdom", "Spain", "Italy", "France"], "correctOption": 3},
+      {"text": "How many minutes does a day have?", "options": ["1,440", "1,640", "2,400", "3,600"], "correctOption": 0},
+      {"text": "Which cells carry oxygen in the blood?", "options": ["White blood cells", "Platelets", "Red blood cells", "Nerve cells"], "correctOption": 2},
+      {"text": "On which continent is the Sahara?", "options": ["Africa", "Asia", "Australia", "South America"], "correctOption": 0},
+      {"text": "Which composer was born in Żelazowa Wola near Warsaw?", "options": ["Ludwig van Beethoven", "Franz Liszt", "Johann Strauss", "Frédéric Chopin"], "correctOption": 3},
+      {"text": "Which is the largest animal alive today?", "options": ["African elephant", "Blue whale", "Whale shark", "Giant squid"], "correctOption": 1},
+      {"text": "Which planet is known as the Red Planet?", "options": ["Venus", "Jupiter", "Mars", "Mercury"], "correctOption": 2},
+      {"text": "How many bits are in one byte?", "options": ["4", "8", "16", "32"], "correctOption": 1}
+    ]
+  },
+  {
+    "id": "5b0c7a52-7c0e-4c9f-9d0a-000000000010",
+    "title": "Computer science pub quiz",
+    "description": "Ten questions for a room full of computer science students.",
+    "questions": [
+      {"text": "What is the worst-case running time of binary search in a sorted array of n elements?", "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"], "correctOption": 1},
+      {"text": "Which HTTP status code means \"I'm a teapot\"?", "options": ["204", "404", "451", "418"], "correctOption": 3},
+      {"text": "What is the value of 0.1 + 0.2 == 0.3 in Python?", "options": ["True", "0.3", "False", "A syntax error"], "correctOption": 2},
+      {"text": "Which of these problems can no algorithm solve for every input?", "options": ["The halting problem", "Primality testing", "Shortest path in a graph", "Matching a regular expression"], "correctOption": 0},
+      {"text": "How many different values fit in one byte?", "options": ["128", "255", "256", "512"], "correctOption": 2},
+      {"text": "Which of these sorting algorithms needs O(n log n) comparisons even in the worst case?", "options": ["Quicksort", "Bubble sort", "Insertion sort", "Merge sort"], "correctOption": 3},
+      {"text": "What does the C in the CAP theorem stand for?", "options": ["Concurrency", "Consistency", "Caching", "Capacity"], "correctOption": 1},
+      {"text": "Which Git command adds a new commit that undoes an earlier one?", "options": ["git revert", "git reset", "git stash", "git rebase"], "correctOption": 0},
+      {"text": "Which port does HTTPS use by default?", "options": ["22", "80", "8080", "443"], "correctOption": 3},
+      {"text": "What does SELECT COUNT(*) return for an empty table?", "options": ["NULL", "0", "No rows", "An error"], "correctOption": 1}
+    ]
   }
 ]

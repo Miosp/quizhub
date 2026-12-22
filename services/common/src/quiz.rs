@@ -51,9 +51,9 @@ pub fn validate(questions: &[Question]) -> Result<(), ApiError> {
     }
 }
 
-/// Control characters, which PostgreSQL partly rejects; line breaks are fine.
+/// Control characters, which PostgreSQL partly rejects; tabs and line breaks come with pasted text and are fine.
 fn is_forbidden(character: char) -> bool {
-    character.is_control() && character != '\n'
+    character.is_control() && !matches!(character, '\t' | '\r' | '\n')
 }
 
 /// True for non-blank, printable text of at most `max` characters.
@@ -71,7 +71,9 @@ mod tests {
 
     #[test]
     fn text_must_be_printable() {
-        assert!(has_length("two\nlines", 10));
+        for pasted in ["two\nlines", "two\r\nlines", "Paris\t"] {
+            assert!(has_length(pasted, 10), "{pasted:?}");
+        }
         assert!(!has_length("nul\0", 10));
         assert!(!has_length("  ", 10));
     }
