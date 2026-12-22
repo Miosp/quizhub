@@ -1,7 +1,8 @@
 import * as path from 'node:path';
 import { App, Duration, Stack } from 'aws-cdk-lib';
+import { ApplicationLogLevel } from 'aws-cdk-lib/aws-lambda';
 import * as s3assets from 'aws-cdk-lib/aws-s3-assets';
-import { ExpectedResult, IApiCall, IntegTest, Match } from '@aws-cdk/integ-tests-alpha';
+import { AwsApiCall, ExpectedResult, IApiCall, IntegTest, Match } from '@aws-cdk/integ-tests-alpha';
 import { context as featureFlags } from '../../cdk.json';
 import { CONFIG } from '../../lib/config';
 import { MEDIA_PREFIX } from '../../lib/data-names';
@@ -25,22 +26,27 @@ const test = new IntegTest(app, 'Services', {
   assertionStack,
   regions: [CONFIG.region],
   cdkCommandOptions: { destroy: { args: { force: true } } },
+  providerLogLevel: ApplicationLogLevel.INFO,
 });
 
-const allow = (call: IApiCall, actions: string[], resources: string[]) =>
-  call.provider.addToRolePolicy({ Effect: 'Allow', Action: actions, Resource: resources });
+/** A call that waits is repeated by a second function with its own role, which exists only after `until`. */
+const allow = (call: IApiCall, actions: string[], resources: string[]) => {
+  const statement = { Effect: 'Allow', Action: actions, Resource: resources };
+  call.provider.addToRolePolicy(statement);
+  (call as AwsApiCall).waiterProvider?.addToRolePolicy(statement);
+};
 
 const until = (call: IApiCall, expected: ExpectedResult) =>
   call.expect(expected).waitForAssertions({ totalTimeout: TIMEOUT, interval: INTERVAL });
 
-const targetHealth = test.assertions.awsApiCall('ElasticLoadBalancingV2', 'describeTargetHealth', {
+const targetHealth = test.assertions.awsApiCall('elastic-load-balancing-v2', 'describeTargetHealth', {
   TargetGroupArn: stack.targetGroupArn,
 });
-allow(targetHealth, ['elasticloadbalancing:DescribeTargetHealth'], ['*']);
 until(
   targetHealth,
   ExpectedResult.objectLike({ TargetHealthDescriptions: [Match.objectLike({ TargetHealth: { State: 'healthy' } })] }),
 );
+allow(targetHealth, ['elasticloadbalancing:DescribeTargetHealth'], ['*']);
 
 // There is no such game, so the execution ends right after it failed to claim the game.
 const gameStarted = test.assertions.awsApiCall('EventBridge', 'putEvents', {
@@ -59,8 +65,8 @@ const executions = test.assertions.awsApiCall('SFN', 'listExecutions', {
   stateMachineArn: stack.workflows.gameLoop.stateMachineArn,
   statusFilter: 'SUCCEEDED',
 });
-allow(executions, ['states:ListExecutions'], [stack.workflows.gameLoop.stateMachineArn]);
 until(executions, ExpectedResult.objectLike({ executions: [Match.objectLike({ status: 'SUCCEEDED' })] }));
+allow(executions, ['states:ListExecutions'], [stack.workflows.gameLoop.stateMachineArn]);
 
 const image = new s3assets.Asset(assertionStack, 'Image', { path: path.join(__dirname, 'fixtures/gradient.png') });
 const bucket = stack.permanent.mediaBucket;
@@ -77,7 +83,7 @@ const resized = test.assertions.awsApiCall('S3', 'listObjectsV2', {
   Bucket: bucket.bucketName,
   Prefix: `${MEDIA_PREFIX.resized}${imageName}`,
 });
-allow(resized, ['s3:ListBucket'], [bucket.bucketArn]);
 until(resized, ExpectedResult.objectLike({ KeyCount: 1 }));
+allow(resized, ['s3:ListBucket'], [bucket.bucketArn]);
 
 targetHealth.next(gameStarted).next(executions).next(upload).next(resized);

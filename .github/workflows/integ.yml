@@ -47,4 +47,4 @@ jobs:
       - name: Destroy what a failed run left behind
         if: ${{ always() }}
         working-directory: infra
-        run: npx cdk destroy Services-integ --exclusively --force -c env=integ
+        run: npx cdk destroy --app "npx ts-node --prefer-ts-exts test/integ/integ.services.ts" --all --force

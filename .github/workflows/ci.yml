@@ -31,6 +31,14 @@ jobs:
       - run: npx cdk synth --quiet
       - run: npx cdk synth --quiet -c env=dev
       - run: npx cdk synth --quiet -c env=demo
+      - name: Check that the integration test can start
+        env:
+          IMAGE_TAG: ci
+          AWS_REGION: eu-central-1
+          # The runner wants credentials even when it deploys nothing.
+          AWS_ACCESS_KEY_ID: none
+          AWS_SECRET_ACCESS_KEY: none
+        run: npm run integ -- --dry-run
 
   web:
     runs-on: ubuntu-24.04
